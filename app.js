@@ -1,7 +1,9 @@
-import * as E from './engine.js';
-import { LANGS, UI } from './i18n.js';
-import { CONFIG } from './config.js';
-import { licenseState } from './license.js';
+import * as E from './engine.js?v=1cacf86ec9';
+import { LANGS, UI } from './i18n.js?v=1cacf86ec9';
+import { CONFIG } from './config.js?v=1cacf86ec9';
+import { licenseState } from './license.js?v=1cacf86ec9';
+import { applyTheme } from './theme.js?v=1cacf86ec9';
+import { icon } from './icons.js?v=1cacf86ec9';
 
 const app = document.getElementById('app');
 const SCREENS = ['welcome', 'rating', 'topics', 'choose', 'write', 'confirm', 'google', 'thanks'];
@@ -37,13 +39,16 @@ function bizCode() {
 }
 
 async function loadLib(lang) {
-  if (!libs[lang]) libs[lang] = await (await fetch(new URL(`./phrases/${lang}.json`, import.meta.url))).json();
+  if (!libs[lang]) libs[lang] = await (await fetch(new URL(`./phrases/${lang}.json${new URL(import.meta.url).search}`, import.meta.url))).json();
   return libs[lang];
 }
 
+/** Only real visits on the live site are counted – not local testing, not links opened with ?src=test. */
+const counting = location.hostname === new URL(CONFIG.SITE_URL).hostname && new URLSearchParams(location.search).get('src') !== 'test';
+
 /** Anonymous counters only: no name, phone, email or IP is sent. */
 function track(type, extra = {}) {
-  if (!CONFIG.STATS_URL || !S.biz) return;
+  if (!counting || !CONFIG.STATS_URL || !S.biz) return;
   const body = JSON.stringify({ token: CONFIG.STATS_TOKEN, kind: 'event', b: S.biz.code, type, lang: S.lang, s: S.session, ...extra });
   try {
     if (navigator.sendBeacon) navigator.sendBeacon(CONFIG.STATS_URL, new Blob([body], { type: 'text/plain' }));
@@ -61,75 +66,112 @@ function inputFor(lang) {
     services: S.svc.map(id => svcName(list.find(x => x.id === id), lang)).filter(Boolean) };
 }
 
-function go(screen) { S.history.push(S.screen); S.screen = screen; render(); window.scrollTo(0, 0); }
-function back() { if (S.history.length) { S.screen = S.history.pop(); render(); } }
+function go(screen) { S.history.push(S.screen); S.screen = screen; render(); window.scrollTo(0, 0); focusTitle(); }
+function back() { if (S.history.length) { S.screen = S.history.pop(); render(); window.scrollTo(0, 0); focusTitle(); } }
+/** Screen readers start at the new question after every step. */
+function focusTitle() { const h = app.querySelector('h1, h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
 
-function shell(...content) {
+const setLang = code => { S.lang = code; document.documentElement.lang = code === 'hinglish' ? 'hi-Latn' : code; };
+const shopLangs = () => LANGS.filter(l => (S.biz.languages || ['en']).includes(l.code));
+const label = (name, text) => [icon(name), text];
+
+/** Full board in the shop's colour (first and last screen). */
+function board(...content) { document.body.classList.add('flood'); app.replaceChildren(...content.filter(Boolean)); }
+
+function shell(content, dock) {
+  document.body.classList.remove('flood');
   const idx = SCREENS.indexOf(S.screen);
-  const top = S.screen === 'welcome' || S.screen === 'thanks' ? null : el('div', { class: 'top' },
-    el('button', { type: 'button', class: 'back', onclick: back, 'aria-label': t().back }, '‹ ' + t().back),
-    el('div', { class: 'progress', 'aria-hidden': 'true' }, el('i', { style: `width:${Math.round(idx / (SCREENS.length - 1) * 100)}%` })));
-  app.replaceChildren(...[top, el('section', { class: 'screen' }, ...content)].filter(Boolean));
+  app.replaceChildren(
+    el('div', { class: 'top' },
+      el('button', { type: 'button', class: 'back', onclick: back }, icon('back'), t().back),
+      el('span', { class: 'shop' }, S.biz.name),
+      el('div', { class: 'bar', 'aria-hidden': 'true' }, el('i', { style: `transform:scaleX(${(idx / (SCREENS.length - 1)).toFixed(2)})` }))),
+    el('section', { class: 'screen' }, ...content),
+    ...(dock ? [el('div', { class: 'dock' }, ...dock)] : []));
 }
+
+const catLabel = k => (S.biz.labels && S.biz.labels[k] && S.biz.labels[k][S.lang]) || t().cat[k];
+const FACES = [['pos', 'good'], ['neu', 'okay'], ['neg', 'poor']];
+
+function miniStars() {
+  return S.rating == null ? el('span', { class: 'muted' }, t().noRating)
+    : el('span', { class: 'mini', role: 'img', 'aria-label': t().outOf(S.rating) }, [1, 2, 3, 4, 5].map(i => icon('star', i <= S.rating ? 'on' : '')));
+}
+/** The paper slip. Same look for every rating. */
+const slip = (...body) => el('div', { class: 'slip' }, el('header', {}, el('span', {}, S.biz.name), miniStars()), ...body);
 
 // ---------- screens ----------
 const views = {
   welcome() {
     const b = S.biz;
-    const logo = b.logo ? el('img', { src: b.logo, alt: '' }) : el('div', { class: 'mono', 'aria-hidden': 'true' }, ((b.name.match(/[\p{L}\p{N}]/u) || ['★'])[0]).toUpperCase());
-    const langs = LANGS.filter(l => (b.languages || ['en']).includes(l.code));
-    shell(
-      el('div', { class: 'brand' }, logo, el('h1', {}, b.name)),
-      el('p', { class: 'center' }, (b.welcome && b.welcome[S.lang]) || t().welcomeDefault),
-      el('div', { class: 'spacer' }),
-      el('p', { class: 'center muted' }, t().chooseLang),
-      el('div', { class: 'langs' }, langs.map(l => btn(l.label, async () => {
-        S.lang = l.code; document.documentElement.lang = l.code === 'hinglish' ? 'hi-Latn' : l.code;
-        await loadLib(l.code); track('language'); go('rating');
-      }, l.code === S.lang ? 'primary' : ''))),
-      el('p', { class: 'foot' }, t().privacy),
-    );
+    board(
+      el('section', { class: 'sign' + (Math.max(...b.name.split(/\s+/).map(w => w.length)) > 9 || b.name.length > 30 ? ' long' : '') },
+        b.logo ? el('img', { src: b.logo, alt: '' }) : null,
+        el('h1', {}, b.name),
+        el('p', {}, (b.welcome && b.welcome[S.lang]) || t().welcomeDefault)),
+      el('section', { class: 'langs' },
+        el('h2', {}, t().chooseLang),
+        shopLangs().map(l => el('button', { type: 'button', class: 'lang', lang: l.code === 'hi' ? 'hi' : 'en', onclick: async () => {
+          setLang(l.code); await loadLib(l.code); track('language'); go('rating');
+        } }, el('b', {}, l.label), el('span', {}, l.hint), icon('go')))),
+      el('p', { class: 'foot' }, t().privacy));
   },
 
   rating() {
+    const said = el('p', { class: 'said', 'aria-live': 'polite' });
     const stars = el('div', { class: 'stars', role: 'radiogroup', 'aria-label': t().ratingTitle });
-    const next = btn(t().next, () => { track('rating', { rating: S.rating }); go('topics'); }, 'primary', { disabled: S.rating == null });
-    const paint = () => { [...stars.children].forEach((s, i) => { s.classList.toggle('on', S.rating != null && i < S.rating); s.setAttribute('aria-checked', String(S.rating === i + 1)); }); next.disabled = S.rating == null; };
-    for (let i = 1; i <= 5; i++) stars.append(el('button', { type: 'button', class: 'star', role: 'radio', 'aria-label': `${i} / 5`, onclick: () => { S.rating = i; paint(); } }, '★'));
+    const next = btn(t().next, () => { track('rating', { rating: S.rating }); go('topics'); }, 'primary');
+    const paint = () => {
+      [...stars.children].forEach((s, i) => {
+        s.classList.toggle('on', S.rating != null && i < S.rating);
+        s.setAttribute('aria-checked', String(S.rating === i + 1));
+        s.tabIndex = S.rating === i + 1 || (S.rating == null && i === 0) ? 0 : -1;
+      });
+      said.textContent = S.rating == null ? '' : t().outOf(S.rating);
+      next.disabled = S.rating == null;
+    };
+    const set = n => {
+      S.rating = n; paint();
+      const s = stars.children[n - 1]; s.classList.remove('hit'); void s.offsetWidth; s.classList.add('hit');
+    };
+    for (let i = 1; i <= 5; i++) stars.append(el('button', { type: 'button', class: 'star', role: 'radio', 'aria-label': t().outOf(i), onclick: () => set(i) }, icon('star')));
+    stars.addEventListener('keydown', e => {
+      const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+      if (!d) return;
+      e.preventDefault(); set(Math.min(5, Math.max(1, (S.rating || 0) + d))); stars.children[S.rating - 1].focus();
+    });
     paint();
-    shell(el('h2', {}, t().ratingTitle), stars, el('div', { class: 'spacer' }),
-      el('div', { class: 'stack' }, next, btn(t().skipRating, () => { S.rating = null; track('rating_skipped'); go('topics'); }, 'link')));
+    shell([el('h2', {}, t().ratingTitle), stars, said],
+      [next, btn(t().skipRating, () => { S.rating = null; track('rating_skipped'); go('topics'); }, 'link')]);
   },
 
   topics() {
-    const cats = (S.biz.categories || E.CATEGORIES).filter(k => E.CATEGORIES.includes(k));
-    const list = cats.map(k => {
-      const chips = el('div', { class: 'chips' });
-      const opts = [['pos', t().good], ['neu', t().okay], ['neg', t().poor]];
-      const paint = () => [...chips.children].forEach((c, i) => c.setAttribute('aria-pressed', String(S.cats[k] === opts[i][0])));
-      opts.forEach(([v, label]) => chips.append(el('button', { type: 'button', class: 'chip', onclick: () => { if (S.cats[k] === v) delete S.cats[k]; else S.cats[k] = v; paint(); } }, label)));
+    const toggle = (on, b) => b.setAttribute('aria-pressed', String(on));
+    const rows = (S.biz.categories || E.CATEGORIES).filter(k => E.CATEGORIES.includes(k)).map(k => {
+      const faces = el('div', { class: 'faces', role: 'group', 'aria-label': catLabel(k) });
+      const paint = () => [...faces.children].forEach((b, i) => toggle(S.cats[k] === FACES[i][0], b));
+      FACES.forEach(([v, word]) => faces.append(el('button', { type: 'button', class: 'face', onclick: () => {
+        if (S.cats[k] === v) delete S.cats[k]; else S.cats[k] = v; paint();
+      } }, icon(v), t()[word])));
       paint();
-      const label = (S.biz.labels && S.biz.labels[k] && S.biz.labels[k][S.lang]) || t().cat[k];
-      return el('div', { class: 'topic' }, el('div', { class: 'name' }, label), chips);
+      return el('div', { class: 'topic' }, el('div', { class: 'name' }, catLabel(k)), faces);
     });
     const ta = el('textarea', { id: 'cm', maxlength: '500', placeholder: t().commentPh, oninput: e => { S.comment = e.target.value; } });
     ta.value = S.comment;
     const services = S.biz.services || [];
-    let svcBlock = [];
-    if (services.length) {
-      const box = el('div', { class: 'svcs' });
-      services.forEach(o => {
-        const b = el('button', { type: 'button', class: 'chip', 'aria-pressed': String(S.svc.includes(o.id)), onclick: () => {
+    const svc = !services.length ? [] : [
+      el('h2', {}, t().svcTitle[S.biz.kind === 'product' ? 'product' : 'service']), el('p', { class: 'muted' }, t().svcHint),
+      el('div', { class: 'svcs' }, services.map(o => {
+        const b = el('button', { type: 'button', class: 'chip', onclick: () => {
           S.svc = S.svc.includes(o.id) ? S.svc.filter(x => x !== o.id) : [...S.svc, o.id];
-          b.setAttribute('aria-pressed', String(S.svc.includes(o.id)));
+          toggle(S.svc.includes(o.id), b);
         } }, cap(svcName(o, S.lang)));
-        box.append(b);
-      });
-      svcBlock = [el('h2', {}, t().svcTitle[S.biz.kind === 'product' ? 'product' : 'service']), el('p', { class: 'muted' }, t().svcHint), box];
-    }
-    shell(...svcBlock, el('h2', {}, t().topicsTitle), el('p', { class: 'muted' }, t().topicsHint), ...list,
-      el('label', { for: 'cm' }, t().commentLabel), ta,
-      btn(t().next, () => { track('topics', { n: Object.keys(S.cats).length, svc: S.svc.join(',') }); go('choose'); }, 'primary'));
+        toggle(S.svc.includes(o.id), b);
+        return b;
+      }))];
+    shell([...svc, el('h2', {}, t().topicsTitle), el('p', { class: 'muted' }, t().topicsHint),
+      el('div', { class: 'topics' }, rows), el('label', { for: 'cm' }, t().commentLabel), ta],
+    [btn(t().next, () => { track('topics', { n: Object.keys(S.cats).length, svc: S.svc.join(',') }); go('choose'); }, 'primary')]);
   },
 
   choose() {
@@ -139,88 +181,92 @@ const views = {
       if (mode === 'own') S.text = S.text || S.comment;
       if (mode === 'rating_only') S.text = '';
       go(E.nextScreen('choose', mode)); };
-    shell(el('h2', {}, t().chooseTitle), el('div', { class: 'stack' },
-      el('button', { type: 'button', class: 'btn option', onclick: () => pick('own') }, el('span', { class: 'ico' }, '✎'), t().optOwn),
-      el('button', { type: 'button', class: 'btn option', onclick: () => pick('ai') }, el('span', { class: 'ico' }, '✦'), t().optAi),
-      el('button', { type: 'button', class: 'btn option', onclick: () => pick('rating_only') }, el('span', { class: 'ico' }, '★'), t().optRating)));
+    const option = (mode, ic, title, sub) => el('button', { type: 'button', class: 'option', onclick: () => pick(mode) },
+      icon(ic), el('div', {}, el('b', {}, title), el('span', {}, sub)), icon('go'));
+    const names = inputFor(S.lang).services.map(cap);
+    const said = [...names.map(n => el('li', {}, el('span', {}, n))),
+      ...Object.entries(S.cats).map(([k, v]) => el('li', {}, el('span', {}, catLabel(k)), el('span', {}, t()[FACES.find(f => f[0] === v)[1]])))];
+    const comment = S.comment.trim();
+    shell([el('h2', {}, t().chooseTitle),
+      el('div', { class: 'stack' },
+        option('own', 'pen', t().optOwn, t().subOwn),
+        option('ai', 'draft', t().optAi, t().subAi),
+        option('rating_only', 'star', t().optRating, t().subRating)),
+      slip(said.length ? el('ul', { class: 'said-list' }, said) : null, comment ? el('div', { class: 'body' }, comment) : null)]);
   },
 
   async write() {
     if (S.mode === 'ai' && !E.canDraft(inputFor(S.lang))) {
-      return shell(el('h2', {}, t().writeTitleAi), el('p', {}, t().needInput), el('div', { class: 'spacer' }), btn(t().back, back, 'primary'));
+      return shell([el('h2', {}, t().writeTitleAi), el('p', {}, t().needInput)], [btn(t().back, back, 'primary')]);
     }
-    const ta = el('textarea', { class: 'big', id: 'rv', maxlength: '4000', placeholder: t().ownPh, oninput: e => { S.text = e.target.value; ok.disabled = !S.text.trim(); } });
+    const title = S.mode === 'ai' ? t().writeTitleAi : t().writeTitleOwn;
+    const ta = el('textarea', { id: 'rv', 'aria-label': title, maxlength: '4000', placeholder: t().ownPh, oninput: e => { S.text = e.target.value; ok.disabled = !S.text.trim(); } });
     const ok = btn(t().next, () => { track(S.mode === 'ai' ? 'draft_ready' : 'own_ready'); go('confirm'); }, 'primary');
-    const draft = async (fresh) => {
-      const lib = await loadLib(S.lang);
-      const input = inputFor(S.lang);
-      if (fresh || !S.picks) { S.picks = E.makePicks(lib, input, Math.random, S.picks); }
+    const put = () => { ta.value = S.text; ok.disabled = !S.text.trim(); };
+    if (S.mode !== 'ai') { put(); return shell([el('h2', {}, title), slip(ta)], [ok]); }
+
+    const less = btn(label('less', t().shorter), () => size(E.shorter)), more = btn(label('more', t().longer), () => size(E.longer));
+    const ends = () => { less.disabled = E.shorter(S.length) === S.length; more.disabled = E.longer(S.length) === S.length; };
+    const draft = async fresh => {
+      const lib = await loadLib(S.lang), input = inputFor(S.lang);
+      if (fresh || !S.picks) S.picks = E.makePicks(lib, input, Math.random, S.picks);
       S.text = E.render(lib, input, S.picks, S.length);
-      ta.value = S.text; ok.disabled = !S.text.trim();
+      put(); ends();
     };
-    const parts = [el('h2', {}, S.mode === 'ai' ? t().writeTitleAi : t().writeTitleOwn)];
-    if (S.mode === 'ai') {
-      parts.push(el('p', { class: 'muted' }, t().aiHint));
-      const langRow = el('div', { class: 'seg', role: 'group', 'aria-label': t().language });
-      const paintLang = () => [...langRow.children].forEach((c, i) => c.setAttribute('aria-pressed', String(LANGS.filter(l => (S.biz.languages || ['en']).includes(l.code))[i].code === S.lang)));
-      LANGS.filter(l => (S.biz.languages || ['en']).includes(l.code)).forEach(l => langRow.append(el('button', { type: 'button', class: 'chip', onclick: async () => {
-        S.lang = l.code; await draft(false); track('translate'); render();
-      } }, l.label)));
-      paintLang();
-      parts.push(ta, el('div', { class: 'row' },
-        btn('↻ ' + t().regen, async () => { await draft(true); track('regenerate'); }),
-        btn(t().shorter, async () => { S.length = E.shorter(S.length); await draft(false); }),
-        btn(t().longer, async () => { S.length = E.longer(S.length); await draft(false); })), langRow);
-      shell(...parts, el('div', { class: 'spacer' }), ok);
-      if (S.text && S.picks) { ta.value = S.text; } else await draft(true);
-    } else {
-      ta.value = S.text; ok.disabled = !S.text.trim();
-      shell(...parts, ta, el('div', { class: 'spacer' }), ok);
-    }
+    const size = async step => { S.length = step(S.length); await draft(false); };
+    const langs = shopLangs();
+    shell([el('h2', {}, title), el('p', { class: 'muted' }, t().aiHint), slip(ta),
+      el('div', { class: 'tools' }, btn(label('redo', t().regen), async () => { await draft(true); track('regenerate'); }), less, more),
+      langs.length < 2 ? null : el('div', { class: 'seg', role: 'group', 'aria-label': t().language }, langs.map(l =>
+        el('button', { type: 'button', 'aria-pressed': String(l.code === S.lang), onclick: async () => {
+          setLang(l.code); await draft(false); track('translate'); render();
+        } }, l.label)))], [ok]);
+    ends();
+    if (S.text && S.picks) put(); else await draft(true);
   },
 
   confirm() {
-    shell(el('h2', {}, t().confirmTitle), el('div', { class: 'quote' }, S.text), el('p', {}, el('strong', {}, t().confirmQ)),
-      el('div', { class: 'spacer' }),
-      el('div', { class: 'stack' },
-        btn(t().yes, () => { S.approved = true; track('approved'); go('google'); }, 'primary'),
-        btn(t().edit, back),
-        btn(t().withoutText, () => { S.approved = false; S.text = ''; track('without_text'); go('google'); }, 'link')));
+    shell([el('h2', {}, t().confirmQ), slip(el('div', { class: 'body' }, S.text))], [
+      btn(t().yes, () => { S.approved = true; track('approved'); go('google'); }, 'primary'),
+      btn(t().edit, back),
+      btn(t().withoutText, () => { S.approved = false; S.text = ''; track('without_text'); go('google'); }, 'link')]);
   },
 
   google() {
     const hasText = S.approved && S.text.trim().length > 0;
     const url = S.biz.googleReviewUrl;
     const valid = E.isGoogleReviewUrl(url);
-    const copyBtn = hasText ? btn(t().copy, async () => {
+    const copyBtn = hasText ? btn(label('copy', t().copy), async () => {
       try { await navigator.clipboard.writeText(S.text); }
       catch { const x = el('textarea'); x.value = S.text; document.body.append(x); x.select(); document.execCommand('copy'); x.remove(); }
-      copyBtn.textContent = t().copied; track('copied');
+      copyBtn.replaceChildren(...label('check', t().copied)); track('copied');
     }) : null;
     const open = el('a', { class: 'btn primary', href: valid ? url : '#', target: '_blank', rel: 'noopener noreferrer', onclick: e => {
       if (!valid) { e.preventDefault(); return; }
       if (hasText && navigator.clipboard) navigator.clipboard.writeText(S.text).catch(() => {});
       track('google_click');
-    } }, t().openGoogle);
-    shell(el('h2', {}, t().googleTitle),
-      hasText ? el('div', { class: 'quote' }, S.text) : null,
-      el('ol', { class: 'steps' }, (hasText ? t().steps : t().stepsNoText).map(s => el('li', {}, s))),
+    } }, t().openGoogle, icon('out'));
+    shell([el('h2', {}, t().googleTitle),
+      hasText ? slip(el('div', { class: 'body' }, S.text)) : null,
+      el('ol', { class: 'steps' }, (hasText ? t().steps : t().stepsNoText).map(s => el('li', {}, el('span', {}, s)))),
       el('p', { class: 'note' }, t().googleNote),
-      valid ? null : el('p', { class: 'note', role: 'alert' }, 'Google review link is not set up yet for this business.'),
-      el('div', { class: 'spacer' }),
-      el('div', { class: 'stack' }, copyBtn, open, btn(t().done, () => { track('done'); go('thanks'); }, 'link')));
+      valid ? null : el('p', { class: 'err', role: 'alert' }, 'Google review link is not set up yet for this business.')],
+    [copyBtn, open, btn(t().done, () => { track('done'); go('thanks'); }, 'link')].filter(Boolean));
   },
 
   thanks() {
-    shell(el('div', { class: 'check', 'aria-hidden': 'true' }, '✓'),
-      el('h1', { class: 'center' }, (S.biz.thanks && S.biz.thanks[S.lang]) || t().thanksDefault),
-      el('div', { class: 'spacer' }), el('p', { class: 'foot' }, CONFIG.BRAND));
+    const date = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    board(el('section', { class: 'sign thanks' },
+      el('div', { class: 'stamp', 'aria-hidden': 'true' }, el('b', {}, t().stamp), el('span', {}, date)),
+      el('h1', {}, S.biz.name),
+      el('p', {}, (S.biz.thanks && S.biz.thanks[S.lang]) || t().thanksDefault)),
+    el('p', { class: 'foot' }, CONFIG.BRAND));
   },
 };
 
 function render() { const v = views[S.screen]; if (v) v(); }
 
-function message(text) { app.replaceChildren(el('section', { class: 'screen' }, el('div', { class: 'spacer' }), el('h2', { class: 'center' }, text), el('div', { class: 'spacer' }))); }
+function message(text) { app.replaceChildren(el('section', { class: 'screen' }, el('h2', { style: 'margin:auto 0' }, text))); }
 
 async function start() {
   const code = bizCode();
@@ -236,10 +282,8 @@ async function start() {
     const lic = await licenseState(S.biz.code, S.biz.license);
     if (!['active', 'grace'].includes(lic.state)) return message(UI.en.paused);
   }
-  if (S.biz.color && /^#[0-9a-f]{6}$/i.test(S.biz.color)) {
-    document.documentElement.style.setProperty('--brand', S.biz.color);
-    document.querySelector('meta[name=theme-color]').setAttribute('content', S.biz.color);
-  }
+  applyTheme(S.biz.color);
+  if (/^#[0-9a-f]{6}$/i.test(S.biz.color || '')) document.querySelector('meta[name=theme-color]').setAttribute('content', S.biz.color);
   document.title = S.biz.name;
   const langs = S.biz.languages || ['en'];
   const pref = (navigator.language || 'en').toLowerCase().startsWith('hi') ? 'hi' : 'en';

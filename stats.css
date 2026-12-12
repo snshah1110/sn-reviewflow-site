@@ -1,0 +1,49 @@
+/* Owner's stats page. Shares colours, font, slip and buttons with styles.css. */
+body.stats main { max-width: 960px; padding: 0 20px 40px; }
+.board { margin: 14px -6px 0; padding: 22px 20px 20px; background: var(--sign); color: var(--sign-ink); border-radius: 4px; outline: 1px solid var(--sign-ink); outline-offset: -7px; }
+.board h1 { font-size: clamp(1.7rem, 7vw, 2.8rem); line-height: 1; font-weight: 800; font-stretch: 112%; }
+.board p { margin-top: 6px; }
+.period { margin-top: 18px; }
+.period button { white-space: nowrap; }
+
+.lead { margin: 32px 0 6px; font: 700 clamp(1.9rem, 7.5vw, 3.2rem)/1.08 var(--head); letter-spacing: -.01em; text-wrap: balance; }
+.lead b { color: var(--brand); font-weight: 800; }
+section.part { margin-top: 44px; }
+section.part > h2 { margin-bottom: 4px; }
+.cols { display: grid; gap: 44px; }
+.cols section.part { margin-top: 0; }
+.cols { margin-top: 44px; }
+@media (min-width: 760px) { .cols { grid-template-columns: 1fr 1fr; } }
+
+/* visits per day */
+.days { display: flex; align-items: flex-end; gap: 2px; height: 150px; margin-top: 18px; border-bottom: 1.5px solid var(--ink); }
+.days i { flex: 1; min-width: 0; background: var(--brand); border-radius: 2px 2px 0 0; }
+.days i.zero { background: var(--line); height: 2px !important; border-radius: 0; }
+.ends { display: flex; justify-content: space-between; color: var(--muted); font-size: .9375rem; padding-top: 6px; }
+
+/* bars with the number written out */
+.rows { margin-top: 14px; border-top: 1px solid var(--line); }
+.rows div.r { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.rows .n { font-weight: 700; font-variant-numeric: tabular-nums; }
+.rows .track { grid-column: 1 / -1; height: 10px; background: var(--line); border-radius: 2px; overflow: hidden; }
+.rows .track i { display: block; height: 100%; background: var(--brand); }
+.rows.stars-rows div.r { grid-template-columns: 5.6rem 1fr 2.4rem; align-items: center; }
+.rows.stars-rows .track { grid-column: auto; }
+.rows.stars-rows .track i { background: var(--star); }
+.rows.stars-rows .n { text-align: right; }
+.rows .mini { display: inline-flex; color: var(--star); }
+.rows .mini .i { width: 17px; height: 17px; }
+
+/* print cards */
+.qr { display: grid; gap: 22px; margin-top: 16px; }
+@media (min-width: 640px) { .qr { grid-template-columns: 260px 1fr; gap: 36px; align-items: start; } }
+.qr figure { margin: 0; }
+.qr figure img { display: block; width: 100%; max-width: 260px; aspect-ratio: 105 / 148; margin: 0 auto; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .25), 0 8px 22px rgb(0 0 0 / .14); }
+.qr .do { display: flex; flex-direction: column; gap: 10px; }
+.qr .do > .muted { margin-bottom: 6px; }
+
+/* PIN */
+.pin { margin: auto 0; display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 420px; align-self: center; padding: 24px 0; }
+.pin .slip { padding-top: 24px; }
+.pin form { display: flex; flex-direction: column; gap: 12px; }
+.pin input { width: 100%; min-height: 60px; padding: 8px 14px; border: 1.5px solid var(--edge); border-radius: var(--radius); background: var(--bg); color: var(--ink); font: 700 1.6rem var(--text); letter-spacing: .3em; text-align: center; }
