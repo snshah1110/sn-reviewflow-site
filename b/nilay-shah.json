@@ -4,6 +4,7 @@
   "ownFirm": true,
   "license": "",
   "name": "Nilay Shah & Associates",
+  "nameGu": "નિલય શાહ એન્ડ એસોસિએટ્સ",
   "type": "ca",
   "kind": "service",
   "logo": "",
@@ -25,11 +26,13 @@
   "labels": {
     "speed": {
       "en": "Timely work",
+      "gu": "સમયસર કામ",
       "hi": "समय पर काम",
       "hinglish": "Time par kaam"
     },
     "value": {
       "en": "Fees & value",
+      "gu": "ફી અને વળતર",
       "hi": "फ़ीस और वैल्यू",
       "hinglish": "Fees aur value"
     }
@@ -38,90 +41,105 @@
     {
       "id": "itr",
       "en": "Income Tax return filing",
+      "gu": "ઇન્કમ ટેક્સ રિટર્ન",
       "hi": "इनकम टैक्स रिटर्न",
       "hinglish": "Income Tax return filing"
     },
     {
       "id": "gst",
       "en": "GST registration and returns",
+      "gu": "GST રજિસ્ટ્રેશન અને રિટર્ન",
       "hi": "जीएसटी रजिस्ट्रेशन और रिटर्न",
       "hinglish": "GST registration aur returns"
     },
     {
       "id": "tds",
       "en": "TDS returns",
+      "gu": "TDS રિટર્ન",
       "hi": "टीडीएस रिटर्न",
       "hinglish": "TDS returns"
     },
     {
       "id": "notices",
       "en": "Income Tax / GST notices",
+      "gu": "ઇન્કમ ટેક્સ / GST નોટિસ",
       "hi": "इनकम टैक्स / जीएसटी नोटिस",
       "hinglish": "Income Tax / GST notice"
     },
     {
       "id": "audit",
       "en": "audit",
+      "gu": "ઑડિટ",
       "hi": "ऑडिट",
       "hinglish": "audit"
     },
     {
       "id": "accounting",
       "en": "accounting and bookkeeping",
+      "gu": "એકાઉન્ટિંગ અને હિસાબ",
       "hi": "अकाउंटिंग और बहीखाता",
       "hinglish": "accounting aur bookkeeping"
     },
     {
       "id": "company",
       "en": "company / LLP registration",
+      "gu": "કંપની / LLP રજિસ્ટ્રેશન",
       "hi": "कंपनी / LLP रजिस्ट्रेशन",
       "hinglish": "company / LLP registration"
     },
     {
       "id": "roc",
       "en": "ROC compliance",
+      "gu": "ROC કમ્પ્લાયન્સ",
       "hi": "ROC कंप्लायंस",
       "hinglish": "ROC compliance"
     },
     {
       "id": "project-finance",
       "en": "project finance",
+      "gu": "પ્રોજેક્ટ ફાઇનાન્સ",
       "hi": "प्रोजेक्ट फ़ाइनेंस",
       "hinglish": "project finance"
     },
     {
       "id": "loans",
       "en": "loan assistance",
+      "gu": "લોન સહાય",
       "hi": "लोन सहायता",
       "hinglish": "loan assistance"
     },
     {
       "id": "tax-planning",
       "en": "tax planning",
+      "gu": "ટેક્સ પ્લાનિંગ",
       "hi": "टैक्स प्लानिंग",
       "hinglish": "tax planning"
     },
     {
       "id": "advisory",
       "en": "financial advisory",
+      "gu": "નાણાકીય સલાહ",
       "hi": "फ़ाइनेंशियल सलाह",
       "hinglish": "financial advisory"
     },
     {
       "id": "trust-registration",
       "en": "trust registration",
+      "gu": "ટ્રસ્ટ રજિસ્ટ્રેશન",
       "hi": "ट्रस्ट रजिस्ट्रेशन",
       "hinglish": "trust registration"
     }
   ],
   "welcome": {
-    "en": "Thank you for choosing Nilay Shah & Associates. Please share your experience with us – it takes less than a minute.",
+    "en": "Thank you for choosing us. Please tell us about your experience.",
     "hi": "निलय शाह एंड एसोसिएट्स को चुनने के लिए धन्यवाद। कृपया अपना अनुभव बताइए – एक मिनट से भी कम लगेगा।",
-    "hinglish": "Nilay Shah & Associates ko chunne ke liye thank you. Please apna experience batayein – ek minute se bhi kam lagega."
+    "hinglish": "Nilay Shah & Associates ko chunne ke liye thank you. Please apna experience batayein – ek minute se bhi kam lagega.",
+    "gu": "અમને પસંદ કરવા બદલ આભાર. તમારો અનુભવ જણાવશો."
   },
   "thanks": {
     "en": "Thank you for your feedback. We value your trust.",
     "hi": "आपके फ़ीडबैक के लिए धन्यवाद। आपके भरोसे के लिए आभार।",
-    "hinglish": "Feedback ke liye thank you. Aapke bharose ke liye shukriya."
+    "hinglish": "Feedback ke liye thank you. Aapke bharose ke liye shukriya.",
+    "gu": "તમારા અભિપ્રાય અને વિશ્વાસ બદલ આભાર."
   }
 }

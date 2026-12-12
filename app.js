@@ -1,15 +1,16 @@
-import * as E from './engine.js?v=1cacf86ec9';
-import { LANGS, UI } from './i18n.js?v=1cacf86ec9';
-import { CONFIG } from './config.js?v=1cacf86ec9';
-import { licenseState } from './license.js?v=1cacf86ec9';
-import { applyTheme } from './theme.js?v=1cacf86ec9';
-import { icon } from './icons.js?v=1cacf86ec9';
+import * as E from './engine.js?v=0a4bc90818';
+import { FRONT, LANGS, DRAFT_FOR, UI } from './i18n.js?v=0a4bc90818';
+import { CONFIG } from './config.js?v=0a4bc90818';
+import { licenseState } from './license.js?v=0a4bc90818';
+import { applyTheme, ground } from './theme.js?v=0a4bc90818';
+import { icon } from './icons.js?v=0a4bc90818';
+import { sealSvg } from './pattern.js?v=0a4bc90818';
 
 const app = document.getElementById('app');
 const SCREENS = ['welcome', 'rating', 'topics', 'choose', 'write', 'confirm', 'google', 'thanks'];
 
 const S = {
-  biz: null, lang: 'en', screen: 'welcome', history: [],
+  biz: null, lang: 'en', out: 'en', screen: 'welcome', history: [],
   rating: null, cats: {}, comment: '', svc: [], mode: null,
   text: '', approved: false, picks: null, length: 'medium',
   session: Math.random().toString(36).slice(2, 10),
@@ -49,7 +50,7 @@ const counting = location.hostname === new URL(CONFIG.SITE_URL).hostname && new 
 /** Anonymous counters only: no name, phone, email or IP is sent. */
 function track(type, extra = {}) {
   if (!counting || !CONFIG.STATS_URL || !S.biz) return;
-  const body = JSON.stringify({ token: CONFIG.STATS_TOKEN, kind: 'event', b: S.biz.code, type, lang: S.lang, s: S.session, ...extra });
+  const body = JSON.stringify({ token: CONFIG.STATS_TOKEN, kind: 'event', b: S.biz.code, type, lang: S.lang, out: S.out, s: S.session, ...extra });
   try {
     if (navigator.sendBeacon) navigator.sendBeacon(CONFIG.STATS_URL, new Blob([body], { type: 'text/plain' }));
     else fetch(CONFIG.STATS_URL, { method: 'POST', body, mode: 'no-cors', keepalive: true });
@@ -71,12 +72,28 @@ function back() { if (S.history.length) { S.screen = S.history.pop(); render(); 
 /** Screen readers start at the new question after every step. */
 function focusTitle() { const h = app.querySelector('h1, h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
 
-const setLang = code => { S.lang = code; document.documentElement.lang = code === 'hinglish' ? 'hi-Latn' : code; };
-const shopLangs = () => LANGS.filter(l => (S.biz.languages || ['en']).includes(l.code));
+/** Front language of the page. The review itself has its own language (S.out). */
+const setLang = code => { S.lang = code; S.out = outLangs().some(l => l.code === DRAFT_FOR[code]) ? DRAFT_FOR[code] : outLangs()[0].code; document.documentElement.lang = code; };
+const outLangs = () => { const l = LANGS.filter(x => (S.biz.languages || ['en']).includes(x.code)); return l.length ? l : [LANGS[0]]; };
+const htmlLang = code => (code === 'hinglish' ? 'hi-Latn' : code);
+const band = () => el('div', { class: 'band', 'aria-hidden': 'true' });
+const rule = () => el('div', { class: 'rule', 'aria-hidden': 'true' }, el('i'));
+const shopName = () => (S.lang === 'gu' && S.biz.nameGu) || S.biz.name;
 const label = (name, text) => [icon(name), text];
 
 /** Full board in the shop's colour (first and last screen). */
 function board(...content) { document.body.classList.add('flood'); app.replaceChildren(...content.filter(Boolean)); }
+
+/** The card opens like a gatefold: both halves swing away from the middle. Nothing waits for it. */
+function openCard(next) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return next();
+  const gate = el('div', { class: 'gate', 'aria-hidden': 'true', inert: '' });
+  const copy = el('div', { class: 'leaf' }); copy.append(...[...app.children].map(n => n.cloneNode(true)));
+  const right = copy.cloneNode(true); copy.classList.add('left'); right.classList.add('right');
+  gate.append(copy, right);
+  next(); document.body.append(gate);
+  setTimeout(() => gate.remove(), 900);
+}
 
 function shell(content, dock) {
   document.body.classList.remove('flood');
@@ -84,7 +101,7 @@ function shell(content, dock) {
   app.replaceChildren(
     el('div', { class: 'top' },
       el('button', { type: 'button', class: 'back', onclick: back }, icon('back'), t().back),
-      el('span', { class: 'shop' }, S.biz.name),
+      el('span', { class: 'shop' }, shopName()),
       el('div', { class: 'bar', 'aria-hidden': 'true' }, el('i', { style: `transform:scaleX(${(idx / (SCREENS.length - 1)).toFixed(2)})` }))),
     el('section', { class: 'screen' }, ...content),
     ...(dock ? [el('div', { class: 'dock' }, ...dock)] : []));
@@ -98,23 +115,23 @@ function miniStars() {
     : el('span', { class: 'mini', role: 'img', 'aria-label': t().outOf(S.rating) }, [1, 2, 3, 4, 5].map(i => icon('star', i <= S.rating ? 'on' : '')));
 }
 /** The paper slip. Same look for every rating. */
-const slip = (...body) => el('div', { class: 'slip' }, el('header', {}, el('span', {}, S.biz.name), miniStars()), ...body);
+const slip = (...body) => el('div', { class: 'slip' }, el('header', {}, el('span', {}, shopName()), miniStars()), ...body);
 
 // ---------- screens ----------
 const views = {
   welcome() {
     const b = S.biz;
-    board(
-      el('section', { class: 'sign' + (Math.max(...b.name.split(/\s+/).map(w => w.length)) > 9 || b.name.length > 30 ? ' long' : '') },
+    const say = l => (b.welcome && b.welcome[l]) || UI[l].welcomeDefault;
+    board(band(),
+      el('section', { class: 'sign' },
         b.logo ? el('img', { src: b.logo, alt: '' }) : null,
-        el('h1', {}, b.name),
-        el('p', {}, (b.welcome && b.welcome[S.lang]) || t().welcomeDefault)),
-      el('section', { class: 'langs' },
-        el('h2', {}, t().chooseLang),
-        shopLangs().map(l => el('button', { type: 'button', class: 'lang', lang: l.code === 'hi' ? 'hi' : 'en', onclick: async () => {
-          setLang(l.code); await loadLib(l.code); track('language'); go('rating');
-        } }, el('b', {}, l.label), el('span', {}, l.hint), icon('go')))),
-      el('p', { class: 'foot' }, t().privacy));
+        el('h1', { class: b.name.length > 24 ? 'long' : null }, b.name),
+        b.nameGu ? el('p', { class: 'gu-name', lang: 'gu' }, b.nameGu) : null,
+        rule(),
+        el('p', {}, say('en')), el('p', { lang: 'gu' }, say('gu'))),
+      el('section', { class: 'langs', 'aria-label': 'Choose your language / ભાષા પસંદ કરો' }, FRONT.map(l =>
+        el('button', { type: 'button', class: 'lang', lang: l.code, onclick: () => { setLang(l.code); loadLib(S.out).catch(() => {}); track('language'); openCard(() => go('rating')); } }, l.label))),
+      band());
   },
 
   rating() {
@@ -196,7 +213,7 @@ const views = {
   },
 
   async write() {
-    if (S.mode === 'ai' && !E.canDraft(inputFor(S.lang))) {
+    if (S.mode === 'ai' && !E.canDraft(inputFor(S.out))) {
       return shell([el('h2', {}, t().writeTitleAi), el('p', {}, t().needInput)], [btn(t().back, back, 'primary')]);
     }
     const title = S.mode === 'ai' ? t().writeTitleAi : t().writeTitleOwn;
@@ -208,25 +225,27 @@ const views = {
     const less = btn(label('less', t().shorter), () => size(E.shorter)), more = btn(label('more', t().longer), () => size(E.longer));
     const ends = () => { less.disabled = E.shorter(S.length) === S.length; more.disabled = E.longer(S.length) === S.length; };
     const draft = async fresh => {
-      const lib = await loadLib(S.lang), input = inputFor(S.lang);
+      const lib = await loadLib(S.out), input = inputFor(S.out);
       if (fresh || !S.picks) S.picks = E.makePicks(lib, input, Math.random, S.picks);
       S.text = E.render(lib, input, S.picks, S.length);
       put(); ends();
     };
     const size = async step => { S.length = step(S.length); await draft(false); };
-    const langs = shopLangs();
-    shell([el('h2', {}, title), el('p', { class: 'muted' }, t().aiHint), slip(ta),
-      el('div', { class: 'tools' }, btn(label('redo', t().regen), async () => { await draft(true); track('regenerate'); }), less, more),
-      langs.length < 2 ? null : el('div', { class: 'seg', role: 'group', 'aria-label': t().language }, langs.map(l =>
-        el('button', { type: 'button', 'aria-pressed': String(l.code === S.lang), onclick: async () => {
-          setLang(l.code); await draft(false); track('translate'); render();
-        } }, l.label)))], [ok]);
+    const langs = outLangs();
+    const seg = langs.length < 2 ? null : el('div', { class: 'field' }, el('p', { class: 'cap', id: 'rl' }, t().language),
+      el('div', { class: 'seg', role: 'group', 'aria-labelledby': 'rl' }, langs.map(l =>
+        el('button', { type: 'button', lang: htmlLang(l.code), 'aria-pressed': String(l.code === S.out), onclick: async () => {
+          S.out = l.code; await draft(false); track('translate'); render();
+        } }, l.label))));
+    ta.lang = htmlLang(S.out);
+    shell([el('h2', {}, title), el('p', { class: 'muted' }, t().aiHint), seg, slip(ta),
+      el('div', { class: 'tools' }, btn(label('redo', t().regen), async () => { await draft(true); track('regenerate'); }), less, more)].filter(Boolean), [ok]);
     ends();
     if (S.text && S.picks) put(); else await draft(true);
   },
 
   confirm() {
-    shell([el('h2', {}, t().confirmQ), slip(el('div', { class: 'body' }, S.text))], [
+    shell([el('h2', {}, t().confirmQ), slip(el('div', { class: 'body', lang: S.mode === 'ai' ? htmlLang(S.out) : null }, S.text))], [
       btn(t().yes, () => { S.approved = true; track('approved'); go('google'); }, 'primary'),
       btn(t().edit, back),
       btn(t().withoutText, () => { S.approved = false; S.text = ''; track('without_text'); go('google'); }, 'link')]);
@@ -247,7 +266,7 @@ const views = {
       track('google_click');
     } }, t().openGoogle, icon('out'));
     shell([el('h2', {}, t().googleTitle),
-      hasText ? slip(el('div', { class: 'body' }, S.text)) : null,
+      hasText ? slip(el('div', { class: 'body', lang: S.mode === 'ai' ? htmlLang(S.out) : null }, S.text)) : null,
       el('ol', { class: 'steps' }, (hasText ? t().steps : t().stepsNoText).map(s => el('li', {}, el('span', {}, s)))),
       el('p', { class: 'note' }, t().googleNote),
       valid ? null : el('p', { class: 'err', role: 'alert' }, 'Google review link is not set up yet for this business.')],
@@ -256,39 +275,41 @@ const views = {
 
   thanks() {
     const date = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric' });
-    board(el('section', { class: 'sign thanks' },
-      el('div', { class: 'stamp', 'aria-hidden': 'true' }, el('b', {}, t().stamp), el('span', {}, date)),
-      el('h1', {}, S.biz.name),
+    const seal = el('div', { class: 'seal' }); seal.innerHTML = sealSvg();
+    seal.append(el('b', {}, t().stamp), el('span', {}, date));
+    board(band(), el('section', { class: 'sign' }, seal,
+      el('h1', {}, shopName()),
+      rule(),
       el('p', {}, (S.biz.thanks && S.biz.thanks[S.lang]) || t().thanksDefault)),
-    el('p', { class: 'foot' }, CONFIG.BRAND));
+    el('p', { class: 'foot' }, CONFIG.BRAND), band());
   },
 };
 
 function render() { const v = views[S.screen]; if (v) v(); }
 
-function message(text) { app.replaceChildren(el('section', { class: 'screen' }, el('h2', { style: 'margin:auto 0' }, text))); }
+function message(en, gu) {
+  document.body.classList.add('flood');
+  app.replaceChildren(band(), el('section', { class: 'sign' }, el('h1', { class: 'long' }, en), rule(), el('p', { lang: 'gu' }, gu)), band());
+}
 
 async function start() {
+  applyTheme();
   const code = bizCode();
-  if (!code) return message(UI.en.notFound);
+  if (!code) return message(UI.en.notFound, UI.gu.notFound);
   try {
     const r = await fetch(new URL(`./b/${code}.json`, import.meta.url), { cache: 'no-cache' });
     if (!r.ok) throw new Error('not found');
     S.biz = await r.json();
-  } catch { return message(UI.en.notFound); }
-  if (S.biz.active === false) return message(UI.en.paused);
+  } catch { return message(UI.en.notFound, UI.gu.notFound); }
+  applyTheme(S.biz.color);
+  document.querySelector('meta[name=theme-color]').setAttribute('content', ground(S.biz.color));
+  document.title = S.biz.name;
+  if (S.biz.active === false) return message(UI.en.paused, UI.gu.paused);
   // Paid businesses need a valid SN ReviewFlow key (S N Enterprise's own firms are marked ownFirm).
   if (!S.biz.ownFirm) {
     const lic = await licenseState(S.biz.code, S.biz.license);
-    if (!['active', 'grace'].includes(lic.state)) return message(UI.en.paused);
+    if (!['active', 'grace'].includes(lic.state)) return message(UI.en.paused, UI.gu.paused);
   }
-  applyTheme(S.biz.color);
-  if (/^#[0-9a-f]{6}$/i.test(S.biz.color || '')) document.querySelector('meta[name=theme-color]').setAttribute('content', S.biz.color);
-  document.title = S.biz.name;
-  const langs = S.biz.languages || ['en'];
-  const pref = (navigator.language || 'en').toLowerCase().startsWith('hi') ? 'hi' : 'en';
-  S.lang = langs.includes(pref) ? pref : langs[0];
-  loadLib(S.lang).catch(() => {});
   track('visit', { src: new URLSearchParams(location.search).get('src') || '' });
   render();
 }
