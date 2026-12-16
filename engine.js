@@ -85,6 +85,19 @@ export function makePicks(lib, input, rand = Math.random, prev = null) {
   return picks;
 }
 
+/** After one more tap: sentences already on screen stay as they are, only the changed part is new. */
+export function updatePicks(lib, input, prev, rand = Math.random) {
+  const next = makePicks(lib, input, rand);
+  if (!prev) return next;
+  if (prev.overall === next.overall) { next.open = prev.open; next.close = prev.close; }
+  if (next.svc != null && prev.svc != null) next.svc = prev.svc;
+  for (const k of next.order) if (prev.cats[k]?.s === next.cats[k].s) next.cats[k] = prev.cats[k];
+  const at = k => { const i = prev.order.indexOf(k); return i < 0 ? 99 : i; };
+  const rank = k => (next.cats[k].s === next.overall ? 0 : 1);
+  next.order.sort((a, b) => rank(a) - rank(b) || at(a) - at(b));
+  return next;
+}
+
 function joinConnector(lib, sentence) {
   const c = lib.connector || '';
   if (!c) return sentence;
@@ -100,7 +113,7 @@ export function render(lib, input, picks, length = 'medium') {
   const parts = [];
   const comment = (input.comment || '').trim();
   const order = picks.order || [];
-  const maxCats = length === 'short' ? 2 : 4;
+  const maxCats = length === 'short' ? 2 : CATEGORIES.length;   // everything the customer tapped is used
   const cats = order.slice(0, maxCats);
 
   const withOpening = picks.overall && (length !== 'short' || cats.length === 0);
@@ -146,15 +159,5 @@ export function isGoogleReviewUrl(url) {
  * Screen order. Deliberately has NO rating input: every customer – 1 star, 5 stars or no rating –
  * gets the same screens and the same Google button (no review gating).
  */
-export function nextScreen(screen, choice) {
-  switch (screen) {
-    case 'welcome': return 'rating';
-    case 'rating': return 'topics';
-    case 'topics': return 'choose';
-    case 'choose': return choice === 'rating_only' ? 'google' : 'write';
-    case 'write': return 'confirm';
-    case 'confirm': return 'google';
-    case 'google': return 'thanks';
-    default: return 'welcome';
-  }
-}
+export const SCREENS = ['welcome', 'review', 'google', 'thanks'];
+export function nextScreen(screen) { return SCREENS[SCREENS.indexOf(screen) + 1] || 'welcome'; }

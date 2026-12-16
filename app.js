@@ -1,18 +1,18 @@
-import * as E from './engine.js?v=f089aee224';
-import { FRONT, LANGS, DRAFT_FOR, UI } from './i18n.js?v=f089aee224';
-import { CONFIG } from './config.js?v=f089aee224';
-import { licenseState } from './license.js?v=f089aee224';
-import { applyTheme, ground } from './theme.js?v=f089aee224';
-import { icon } from './icons.js?v=f089aee224';
-import { sealSvg } from './pattern.js?v=f089aee224';
+import * as E from './engine.js?v=0452a7be28';
+import { FRONT, LANGS, DRAFT_FOR, UI } from './i18n.js?v=0452a7be28';
+import { CONFIG } from './config.js?v=0452a7be28';
+import { licenseState } from './license.js?v=0452a7be28';
+import { applyTheme, ground } from './theme.js?v=0452a7be28';
+import { icon } from './icons.js?v=0452a7be28';
+import { sealSvg } from './pattern.js?v=0452a7be28';
 
 const app = document.getElementById('app');
-const SCREENS = ['welcome', 'rating', 'topics', 'choose', 'write', 'confirm', 'google', 'thanks'];
+const { SCREENS } = E;
 
 const S = {
   biz: null, lang: 'en', out: 'en', screen: 'welcome', history: [],
-  rating: null, cats: {}, comment: '', svc: [], mode: null,
-  text: '', approved: false, picks: null, length: 'medium',
+  rating: null, cats: {}, svc: [], counted: {},
+  text: '', picks: null, typed: false, cleared: false, copied: false,
   session: Math.random().toString(36).slice(2, 10),
 };
 const libs = {};
@@ -57,13 +57,19 @@ function track(type, extra = {}) {
   } catch { /* counting must never break the page */ }
 }
 
+/** Counted once per visit, however often the customer goes back and forth. */
+const once = (type, extra) => { if (!S.counted[type]) { S.counted[type] = true; track(type, extra); } };
+/** Stars are counted when the customer leaves, so a corrected tap is not counted twice. */
+const countRating = () => { if (S.rating != null) once('rating', { rating: S.rating }); };
+addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') countRating(); });
+
 const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 const svcName = (o, lang) => (o && (o[lang] || o.en)) || '';
 
 /** Everything the customer told us, with service names in the given language. */
 function inputFor(lang) {
   const list = S.biz.services || [];
-  return { rating: S.rating, cats: S.cats, comment: S.comment, kind: S.biz.kind || 'service',
+  return { rating: S.rating, cats: S.cats, kind: S.biz.kind || 'service',
     services: S.svc.map(id => svcName(list.find(x => x.id === id), lang)).filter(Boolean) };
 }
 
@@ -73,7 +79,7 @@ function back() { if (S.history.length) { S.screen = S.history.pop(); render(); 
 function focusTitle() { const h = app.querySelector('h1, h2'); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } }
 
 /** Front language of the page. The review itself has its own language (S.out). */
-const setLang = code => { S.lang = code; S.out = outLangs().some(l => l.code === DRAFT_FOR[code]) ? DRAFT_FOR[code] : outLangs()[0].code; document.documentElement.lang = code; };
+const setLang = code => { S.lang = code; if (!S.outPicked) S.out = outLangs().some(l => l.code === DRAFT_FOR[code]) ? DRAFT_FOR[code] : outLangs()[0].code; document.documentElement.lang = code; };
 const outLangs = () => { const l = LANGS.filter(x => (S.biz.languages || ['en']).includes(x.code)); return l.length ? l : [LANGS[0]]; };
 const htmlLang = code => (code === 'hinglish' ? 'hi-Latn' : code);
 const band = () => el('div', { class: 'band', 'aria-hidden': 'true' });
@@ -95,6 +101,12 @@ function openCard(next) {
   setTimeout(() => gate.remove(), 900);
 }
 
+/** One tap to the other page language, always in the same corner. */
+function langSwitch() {
+  const other = FRONT.find(l => l.code !== S.lang);
+  return el('button', { type: 'button', class: 'switch', lang: other.code, onclick: () => { setLang(other.code); once('language'); render(); } }, other.label);
+}
+
 function shell(content, dock) {
   document.body.classList.remove('flood');
   const idx = SCREENS.indexOf(S.screen);
@@ -102,6 +114,7 @@ function shell(content, dock) {
     el('div', { class: 'top' },
       el('button', { type: 'button', class: 'back', onclick: back }, icon('back'), t().back),
       el('span', { class: 'shop' }, shopName()),
+      langSwitch(),
       el('div', { class: 'bar', 'aria-hidden': 'true' }, el('i', { style: `transform:scaleX(${(idx / (SCREENS.length - 1)).toFixed(2)})` }))),
     el('section', { class: 'screen' }, ...content),
     ...(dock ? [el('div', { class: 'dock' }, ...dock)] : []));
@@ -117,160 +130,135 @@ function miniStars() {
 /** The paper slip. Same look for every rating. */
 const slip = (...body) => el('div', { class: 'slip' }, el('header', {}, el('span', {}, shopName()), miniStars()), ...body);
 
+/** Copies inside the tap itself, before the Google tab takes over the screen. */
+function copyText(text) {
+  const x = el('textarea', { readonly: true, style: 'position:fixed;top:0;opacity:0' });
+  x.value = text; document.body.append(x); x.select(); x.setSelectionRange(0, text.length);
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch { /* try the newer way */ }
+  x.remove();
+  if (ok || !navigator.clipboard) return Promise.resolve(ok);
+  return navigator.clipboard.writeText(text).then(() => true, () => false);
+}
+
 // ---------- screens ----------
 const views = {
+  /** The sign with the stars on it: one tap starts the review. */
   welcome() {
     const b = S.biz;
-    const say = l => (b.welcome && b.welcome[l]) || UI[l].welcomeDefault;
+    const custom = l => b.welcome && b.welcome[l];
+    const stars = el('div', { class: 'stars', role: 'group', 'aria-label': `${UI.en.ratingTitle} ${UI.gu.ratingTitle}` });
+    const paint = n => [...stars.children].forEach((s, i) => s.classList.toggle('on', i < n));
+    const start = n => { S.rating = n; paint(n || 0); if (n == null) once('rating_skipped'); openCard(() => go('review')); };
+    for (let i = 1; i <= 5; i++) stars.append(el('button', { type: 'button', class: 'star', 'aria-label': t().outOf(i), onclick: () => start(i) }, icon('star')));
+    paint(S.rating || 0);
+    const pick = el('div', { class: 'pick', role: 'group', 'aria-label': 'Language / ભાષા' }, FRONT.map(l =>
+      el('button', { type: 'button', lang: l.code, 'aria-pressed': String(l.code === S.lang), onclick: () => { setLang(l.code); once('language'); render(); } }, l.label)));
     board(band(),
       el('section', { class: 'sign' },
         b.logo ? el('img', { src: b.logo, alt: '' }) : null,
         el('h1', { class: b.name.length > 24 ? 'long' : null }, b.name),
         b.nameGu ? el('p', { class: 'gu-name', lang: 'gu' }, b.nameGu) : null,
         rule(),
-        el('p', {}, say('en')), el('p', { lang: 'gu' }, say('gu'))),
-      el('section', { class: 'langs', 'aria-label': 'Choose your language / ભાષા પસંદ કરો' }, FRONT.map(l =>
-        el('button', { type: 'button', class: 'lang', lang: l.code, onclick: () => { setLang(l.code); loadLib(S.out).catch(() => {}); track('language'); openCard(() => go('rating')); } }, l.label))),
+        custom(S.lang) ? el('p', {}, custom(S.lang)) : null),
+      el('section', { class: 'ask' },
+        el('h2', { lang: 'en' }, UI.en.ratingTitle), el('p', { lang: 'gu' }, UI.gu.ratingTitle),
+        stars, pick,
+        el('button', { type: 'button', class: 'plain', onclick: () => start(null) }, t().skipRating)),
       band());
   },
 
-  rating() {
-    const said = el('p', { class: 'said', 'aria-live': 'polite' });
-    const stars = el('div', { class: 'stars', role: 'radiogroup', 'aria-label': t().ratingTitle });
-    const next = btn(t().next, () => { track('rating', { rating: S.rating }); go('topics'); }, 'primary');
-    const paint = () => {
-      [...stars.children].forEach((s, i) => {
-        s.classList.toggle('on', S.rating != null && i < S.rating);
-        s.setAttribute('aria-checked', String(S.rating === i + 1));
-        s.tabIndex = S.rating === i + 1 || (S.rating == null && i === 0) ? 0 : -1;
-      });
-      said.textContent = S.rating == null ? '' : t().outOf(S.rating);
-      next.disabled = S.rating == null;
+  /** Everything on one screen: the review, what to add to it, and the Google button. Same for every rating. */
+  review() {
+    const url = S.biz.googleReviewUrl, valid = E.isGoogleReviewUrl(url);
+    const ta = el('textarea', { id: 'rv', 'aria-label': t().reviewTitle, maxlength: '4000', placeholder: t().emptyPh, lang: htmlLang(S.out),
+      oninput: () => { S.text = ta.value; S.typed = true; show(); } });
+    const typed = el('p', { class: 'note', role: 'status' });
+    const own = el('p', { class: 'own' });
+    const send = el('a', { class: 'btn primary', href: valid ? url : '#', target: '_blank', rel: 'noopener noreferrer', onclick: e => {
+      if (!valid) return e.preventDefault();
+      const text = S.text.trim();
+      countRating();
+      once('choice', { mode: !text ? 'rating_only' : S.typed && S.cleared ? 'own' : 'ai' });
+      if (text) { once('approved'); copyText(text).then(ok => { S.copied = ok; if (ok) once('copied'); if (S.screen === 'google') render(); }); }
+      once('google_click');
+      setTimeout(() => go('google'), 400);   // this page waits behind Google with the next steps
+    } });
+    const show = () => {
+      const text = S.text.trim();
+      ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px';
+      typed.textContent = S.typed && text ? t().typed : '';
+      own.textContent = text ? t().own : t().ownNoText;
+      send.replaceChildren(text ? t().copyOpen : t().openGoogle, icon('out'));
     };
-    const set = n => {
-      S.rating = n; paint();
-      const s = stars.children[n - 1]; s.classList.remove('hit'); void s.offsetWidth; s.classList.add('hit');
+    // `from` = the button just tapped: it stays under the finger while the text above grows
+    const draft = async (fresh, from) => {
+      const lib = await loadLib(S.out), input = inputFor(S.out), y = from?.getBoundingClientRect().top;
+      S.picks = fresh ? E.makePicks(lib, input, Math.random, S.picks) : E.updatePicks(lib, input, S.picks);
+      S.text = ta.value = E.canDraft(input) ? E.render(lib, input, S.picks) : '';
+      S.typed = S.cleared = false;
+      show();
+      if (from) window.scrollBy(0, from.getBoundingClientRect().top - y);
     };
-    for (let i = 1; i <= 5; i++) stars.append(el('button', { type: 'button', class: 'star', role: 'radio', 'aria-label': t().outOf(i), onclick: () => set(i) }, icon('star')));
-    stars.addEventListener('keydown', e => {
-      const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
-      if (!d) return;
-      e.preventDefault(); set(Math.min(5, Math.max(1, (S.rating || 0) + d))); stars.children[S.rating - 1].focus();
-    });
-    paint();
-    shell([el('h2', {}, t().ratingTitle), stars, said],
-      [next, btn(t().skipRating, () => { S.rating = null; track('rating_skipped'); go('topics'); }, 'link')]);
-  },
+    const tapped = from => { if (!S.typed || !S.text.trim()) draft(false, from); };
+    const press = (b, on) => b.setAttribute('aria-pressed', String(on));
 
-  topics() {
-    const toggle = (on, b) => b.setAttribute('aria-pressed', String(on));
-    const rows = (S.biz.categories || E.CATEGORIES).filter(k => E.CATEGORIES.includes(k)).map(k => {
-      const faces = el('div', { class: 'faces', role: 'group', 'aria-label': catLabel(k) });
-      const paint = () => [...faces.children].forEach((b, i) => toggle(S.cats[k] === FACES[i][0], b));
-      FACES.forEach(([v, word]) => faces.append(el('button', { type: 'button', class: 'face', onclick: () => {
-        if (S.cats[k] === v) delete S.cats[k]; else S.cats[k] = v; paint();
-      } }, icon(v), t()[word])));
-      paint();
-      return el('div', { class: 'topic' }, el('div', { class: 'name' }, catLabel(k)), faces);
-    });
-    const ta = el('textarea', { id: 'cm', maxlength: '500', placeholder: t().commentPh, oninput: e => { S.comment = e.target.value; } });
-    ta.value = S.comment;
+    const langs = outLangs();
+    const seg = langs.length < 2 ? null : el('div', { class: 'seg', role: 'group', 'aria-label': t().language }, langs.map(l => {
+      const b = el('button', { type: 'button', lang: htmlLang(l.code), 'aria-pressed': String(l.code === S.out), onclick: () => {
+        if (S.out === l.code) return;
+        S.out = l.code; S.outPicked = true; ta.lang = htmlLang(l.code); once('translate');
+        [...seg.children].forEach(x => press(x, x === b));
+        if (!S.typed) draft(false);
+      } }, l.label);
+      return b;
+    }));
+
     const services = S.biz.services || [];
     const svc = !services.length ? [] : [
-      el('h2', {}, t().svcTitle[S.biz.kind === 'product' ? 'product' : 'service']), el('p', { class: 'muted' }, t().svcHint),
+      el('h3', {}, t().svcTitle[S.biz.kind === 'product' ? 'product' : 'service']),
       el('div', { class: 'svcs' }, services.map(o => {
         const b = el('button', { type: 'button', class: 'chip', onclick: () => {
           S.svc = S.svc.includes(o.id) ? S.svc.filter(x => x !== o.id) : [...S.svc, o.id];
-          toggle(S.svc.includes(o.id), b);
+          press(b, S.svc.includes(o.id)); tapped(b);
         } }, cap(svcName(o, S.lang)));
-        toggle(S.svc.includes(o.id), b);
+        press(b, S.svc.includes(o.id));
         return b;
       }))];
-    shell([...svc, el('h2', {}, t().topicsTitle), el('p', { class: 'muted' }, t().topicsHint),
-      el('div', { class: 'topics' }, rows), el('label', { for: 'cm' }, t().commentLabel), ta],
-    [btn(t().next, () => { track('topics', { n: Object.keys(S.cats).length, svc: S.svc.join(',') }); go('choose'); }, 'primary')]);
+    const rows = (S.biz.categories || E.CATEGORIES).filter(k => E.CATEGORIES.includes(k)).map(k => {
+      const faces = el('div', { class: 'faces', role: 'group', 'aria-label': catLabel(k) });
+      const paint = () => [...faces.children].forEach((b, i) => press(b, S.cats[k] === FACES[i][0]));
+      FACES.forEach(([v, word]) => { const b = el('button', { type: 'button', class: 'face', onclick: () => {
+        if (S.cats[k] === v) delete S.cats[k]; else S.cats[k] = v;
+        paint(); tapped(b);
+      } }, icon(v), t()[word]); faces.append(b); });
+      paint();
+      return el('div', { class: 'topic' }, el('div', { class: 'name' }, catLabel(k)), faces);
+    });
+
+    shell([el('h2', {}, t().reviewTitle), el('p', { class: 'muted' }, t().reviewHint), seg, slip(ta),
+      el('div', { class: 'tools' },
+        btn(label('redo', t().regen), () => { once('regenerate'); draft(true); }),
+        btn(label('pen', t().clear), () => { S.text = ta.value = ''; S.typed = S.cleared = true; show(); ta.focus(); })), typed,
+      ...svc, rows.length ? el('h3', {}, t().topicsTitle) : null, el('p', { class: 'muted' }, t().tapHint),
+      rows.length ? el('div', { class: 'topics' }, rows) : null,
+      valid ? null : el('p', { class: 'err', role: 'alert' }, 'Google review link is not set up yet for this business.')].filter(Boolean),
+    [own, send]);
+    if (S.typed) { ta.value = S.text; show(); } else { show(); draft(false).catch(() => {}); }
   },
 
-  choose() {
-    // Same three options, same order and same look for every rating.
-    const pick = mode => { S.mode = mode; track('choice', { mode }); S.approved = false;
-      if (mode === 'ai') { S.picks = null; S.length = 'medium'; }
-      if (mode === 'own') S.text = S.text || S.comment;
-      if (mode === 'rating_only') S.text = '';
-      go(E.nextScreen('choose', mode)); };
-    const option = (mode, ic, title, sub) => el('button', { type: 'button', class: 'option', onclick: () => pick(mode) },
-      icon(ic), el('div', {}, el('b', {}, title), el('span', {}, sub)), icon('go'));
-    const names = inputFor(S.lang).services.map(cap);
-    const said = [...names.map(n => el('li', {}, el('span', {}, n))),
-      ...Object.entries(S.cats).map(([k, v]) => el('li', {}, el('span', {}, catLabel(k)), el('span', {}, t()[FACES.find(f => f[0] === v)[1]])))];
-    const comment = S.comment.trim();
-    shell([el('h2', {}, t().chooseTitle),
-      el('div', { class: 'stack' },
-        option('own', 'pen', t().optOwn, t().subOwn),
-        option('ai', 'draft', t().optAi, t().subAi),
-        option('rating_only', 'star', t().optRating, t().subRating)),
-      slip(said.length ? el('ul', { class: 'said-list' }, said) : null, comment ? el('div', { class: 'body' }, comment) : null)]);
-  },
-
-  async write() {
-    if (S.mode === 'ai' && !E.canDraft(inputFor(S.out))) {
-      return shell([el('h2', {}, t().writeTitleAi), el('p', {}, t().needInput)], [btn(t().back, back, 'primary')]);
-    }
-    const title = S.mode === 'ai' ? t().writeTitleAi : t().writeTitleOwn;
-    const ta = el('textarea', { id: 'rv', 'aria-label': title, maxlength: '4000', placeholder: t().ownPh, oninput: e => { S.text = e.target.value; ok.disabled = !S.text.trim(); } });
-    const ok = btn(t().next, () => { track(S.mode === 'ai' ? 'draft_ready' : 'own_ready'); go('confirm'); }, 'primary');
-    const put = () => { ta.value = S.text; ok.disabled = !S.text.trim(); };
-    if (S.mode !== 'ai') { put(); return shell([el('h2', {}, title), slip(ta)], [ok]); }
-
-    const less = btn(label('less', t().shorter), () => size(E.shorter)), more = btn(label('more', t().longer), () => size(E.longer));
-    const ends = () => { less.disabled = E.shorter(S.length) === S.length; more.disabled = E.longer(S.length) === S.length; };
-    const draft = async fresh => {
-      const lib = await loadLib(S.out), input = inputFor(S.out);
-      if (fresh || !S.picks) S.picks = E.makePicks(lib, input, Math.random, S.picks);
-      S.text = E.render(lib, input, S.picks, S.length);
-      put(); ends();
-    };
-    const size = async step => { S.length = step(S.length); await draft(false); };
-    const langs = outLangs();
-    const seg = langs.length < 2 ? null : el('div', { class: 'field' }, el('p', { class: 'cap', id: 'rl' }, t().language),
-      el('div', { class: 'seg', role: 'group', 'aria-labelledby': 'rl' }, langs.map(l =>
-        el('button', { type: 'button', lang: htmlLang(l.code), 'aria-pressed': String(l.code === S.out), onclick: async () => {
-          S.out = l.code; await draft(false); track('translate'); render();
-        } }, l.label))));
-    ta.lang = htmlLang(S.out);
-    shell([el('h2', {}, title), el('p', { class: 'muted' }, t().aiHint), seg, slip(ta),
-      el('div', { class: 'tools' }, btn(label('redo', t().regen), async () => { await draft(true); track('regenerate'); }), less, more)].filter(Boolean), [ok]);
-    ends();
-    if (S.text && S.picks) put(); else await draft(true);
-  },
-
-  confirm() {
-    shell([el('h2', {}, t().confirmQ), slip(el('div', { class: 'body', lang: S.mode === 'ai' ? htmlLang(S.out) : null }, S.text))], [
-      btn(t().yes, () => { S.approved = true; track('approved'); go('google'); }, 'primary'),
-      btn(t().edit, back),
-      btn(t().withoutText, () => { S.approved = false; S.text = ''; track('without_text'); go('google'); }, 'link')]);
-  },
-
+  /** Waits behind the Google tab: what to do there, and a second chance to copy or open. */
   google() {
-    const hasText = S.approved && S.text.trim().length > 0;
-    const url = S.biz.googleReviewUrl;
-    const valid = E.isGoogleReviewUrl(url);
-    const copyBtn = hasText ? btn(label('copy', t().copy), async () => {
-      try { await navigator.clipboard.writeText(S.text); }
-      catch { const x = el('textarea'); x.value = S.text; document.body.append(x); x.select(); document.execCommand('copy'); x.remove(); }
-      copyBtn.replaceChildren(...label('check', t().copied)); track('copied');
+    const text = S.text.trim();
+    const copyBtn = text ? btn(label('copy', t().copy), async () => {
+      if (await copyText(text)) { S.copied = true; once('copied'); copyBtn.replaceChildren(...label('check', t().copied)); }
     }) : null;
-    const open = el('a', { class: 'btn primary', href: valid ? url : '#', target: '_blank', rel: 'noopener noreferrer', onclick: e => {
-      if (!valid) { e.preventDefault(); return; }
-      if (hasText && navigator.clipboard) navigator.clipboard.writeText(S.text).catch(() => {});
-      track('google_click');
-    } }, t().openGoogle, icon('out'));
-    shell([el('h2', {}, t().googleTitle),
-      hasText ? slip(el('div', { class: 'body', lang: S.mode === 'ai' ? htmlLang(S.out) : null }, S.text)) : null,
-      el('ol', { class: 'steps' }, (hasText ? t().steps : t().stepsNoText).map(s => el('li', {}, el('span', {}, s)))),
-      el('p', { class: 'note' }, t().googleNote),
-      valid ? null : el('p', { class: 'err', role: 'alert' }, 'Google review link is not set up yet for this business.')],
-    [copyBtn, open, btn(t().done, () => { track('done'); go('thanks'); }, 'link')].filter(Boolean));
+    shell([el('h2', {}, text && S.copied ? t().googleTitleCopied : t().googleTitle),
+      el('ol', { class: 'steps' }, (text ? t().steps : t().stepsNoText).map(s => el('li', {}, el('span', {}, s)))),
+      text ? slip(el('div', { class: 'body', lang: htmlLang(S.out) }, text)) : null,
+      el('p', { class: 'note' }, t().googleNote)].filter(Boolean),
+    [copyBtn, el('a', { class: 'btn', href: S.biz.googleReviewUrl, target: '_blank', rel: 'noopener noreferrer' }, t().openAgain, icon('out')),
+      btn(t().done, () => { once('done'); go('thanks'); }, 'primary')].filter(Boolean));
   },
 
   thanks() {
@@ -310,6 +298,8 @@ async function start() {
     const lic = await licenseState(S.biz.code, S.biz.license);
     if (!['active', 'grace'].includes(lic.state)) return message(UI.en.paused, UI.gu.paused);
   }
+  if (/^gu\b/i.test(navigator.language || '')) setLang('gu'); else setLang('en');
+  loadLib(S.out).catch(() => {});
   track('visit', { src: new URLSearchParams(location.search).get('src') || '' });
   render();
 }

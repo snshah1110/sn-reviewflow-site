@@ -1,7 +1,7 @@
-import { CONFIG } from './config.js?v=f089aee224';
-import { licenseState } from './license.js?v=f089aee224';
-import { applyTheme } from './theme.js?v=f089aee224';
-import { icon } from './icons.js?v=f089aee224';
+import { CONFIG } from './config.js?v=0452a7be28';
+import { licenseState } from './license.js?v=0452a7be28';
+import { applyTheme } from './theme.js?v=0452a7be28';
+import { icon } from './icons.js?v=0452a7be28';
 
 const TEXT = {
   en: {
@@ -12,7 +12,7 @@ const TEXT = {
     none: n => `No visits in the last ${n} days. Put your card on the counter to start.`,
     google: 'Google does not tell us who finally posted. See posted reviews in your Google Business Profile.',
     perDay: 'Visits each day', busiest: 'Busiest day', today: 'Today', far: 'How far people got',
-    steps: ['Opened your page', 'Chose a language', 'Gave stars', 'Chose how to review', 'Opened Google'],
+    steps: ['Opened your page', 'Gave stars', 'Opened Google'],
     stars: 'Stars on your page', skipped: n => `${n} skipped the stars`, how: 'How they reviewed', ways: ['Took help writing', 'Wrote it themselves', 'Stars only', 'Approved their text'],
     qr: 'Your QR codes', qrHint: 'Put the card where your old Google review QR was.', where: 'Where will you put the card?', places: ['Counter', 'Table', 'Packaging'],
     size: 'Postcard size (A6). Print it yourself, or send the picture to a printer shop.', saveCard: 'Save card as picture', print: 'Print card', saveQr: 'Save only the QR', wa: 'Send review link on WhatsApp',
@@ -26,7 +26,7 @@ const TEXT = {
     none: n => `છેલ્લા ${n} દિવસમાં કોઈ મુલાકાત નથી. શરૂ કરવા કાર્ડ કાઉન્ટર પર મૂકો.`,
     google: 'છેલ્લે કોણે પોસ્ટ કર્યું તે Google જણાવતું નથી. પોસ્ટ થયેલા રિવ્યૂ તમારી Google Business Profile માં જુઓ.',
     perDay: 'રોજની મુલાકાત', busiest: 'સૌથી વધુ', today: 'આજે', far: 'લોકો ક્યાં સુધી પહોંચ્યા',
-    steps: ['પેજ ખોલ્યું', 'ભાષા પસંદ કરી', 'સ્ટાર આપ્યા', 'રિવ્યૂની રીત પસંદ કરી', 'Google ખોલ્યું'],
+    steps: ['પેજ ખોલ્યું', 'સ્ટાર આપ્યા', 'Google ખોલ્યું'],
     stars: 'તમારા પેજ પર મળેલા સ્ટાર', skipped: n => `${n} વખત સ્ટાર આપ્યા વગર આગળ વધ્યા`, how: 'રિવ્યૂ કેવી રીતે આપ્યો', ways: ['લખવામાં મદદ લીધી', 'જાતે લખ્યો', 'ફક્ત સ્ટાર', 'લખાણ મંજૂર કર્યું'],
     qr: 'તમારા QR કોડ', qrHint: 'જ્યાં જૂનો Google રિવ્યૂ QR હતો ત્યાં આ કાર્ડ મૂકો.', where: 'કાર્ડ ક્યાં મૂકશો?', places: ['કાઉન્ટર', 'ટેબલ', 'પેકિંગ'],
     size: 'પોસ્ટકાર્ડ સાઇઝ (A6). જાતે પ્રિન્ટ કરો અથવા ફોટો પ્રિન્ટરની દુકાને મોકલો.', saveCard: 'કાર્ડનો ફોટો સેવ કરો', print: 'કાર્ડ પ્રિન્ટ કરો', saveQr: 'ફક્ત QR સેવ કરો', wa: 'WhatsApp પર રિવ્યૂ લિંક મોકલો',
@@ -135,7 +135,7 @@ function show(data, range = 30) {
 
     visits ? el('div', { class: 'cols' },
       el('section', { class: 'part' }, el('h2', {}, t().far),
-        rows(t().steps, [visits, sum(days, 'language'), rated.reduce((a, b) => a + b, 0), ways[0] + ways[1] + ways[2], opened], visits)),
+        rows(t().steps, [visits, rated.reduce((a, b) => a + b, 0), opened], visits)),
       el('section', { class: 'part' }, el('h2', {}, t().stars),
         el('div', { class: 'rows stars-rows' }, [5, 4, 3, 2, 1].map(r => el('div', { class: 'r' },
           el('span', { class: 'mini', role: 'img', 'aria-label': `${r} / 5` }, [1, 2, 3, 4, 5].map(i => icon('star', i <= r ? 'on' : ''))),
