@@ -1,10 +1,10 @@
-import * as E from './engine.js?v=0452a7be28';
-import { FRONT, LANGS, DRAFT_FOR, UI } from './i18n.js?v=0452a7be28';
-import { CONFIG } from './config.js?v=0452a7be28';
-import { licenseState } from './license.js?v=0452a7be28';
-import { applyTheme, ground } from './theme.js?v=0452a7be28';
-import { icon } from './icons.js?v=0452a7be28';
-import { sealSvg } from './pattern.js?v=0452a7be28';
+import * as E from './engine.js?v=901c221937';
+import { FRONT, LANGS, DRAFT_FOR, UI } from './i18n.js?v=901c221937';
+import { CONFIG } from './config.js?v=901c221937';
+import { licenseState } from './license.js?v=901c221937';
+import { applyTheme, foil, ground } from './theme.js?v=901c221937';
+import { icon } from './icons.js?v=901c221937';
+import { sealSvg } from './pattern.js?v=901c221937';
 
 const app = document.getElementById('app');
 const { SCREENS } = E;
@@ -12,7 +12,7 @@ const { SCREENS } = E;
 const S = {
   biz: null, lang: 'en', out: 'en', screen: 'welcome', history: [],
   rating: null, cats: {}, svc: [], counted: {},
-  text: '', picks: null, typed: false, cleared: false, copied: false,
+  text: '', picks: null, typed: false, cleared: false,
   session: Math.random().toString(36).slice(2, 10),
 };
 const libs = {};
@@ -180,16 +180,16 @@ const views = {
       const text = S.text.trim();
       countRating();
       once('choice', { mode: !text ? 'rating_only' : S.typed && S.cleared ? 'own' : 'ai' });
-      if (text) { once('approved'); copyText(text).then(ok => { S.copied = ok; if (ok) once('copied'); if (S.screen === 'google') render(); }); }
+      if (text) { once('approved'); copyText(text).then(ok => ok && once('copied')); }
       once('google_click');
-      setTimeout(() => go('google'), 400);   // this page waits behind Google with the next steps
+      setTimeout(() => go('thanks'), 400);   // Google is in front now; this page is already at Thank you
     } });
     const show = () => {
       const text = S.text.trim();
       ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px';
       typed.textContent = S.typed && text ? t().typed : '';
       own.textContent = text ? t().own : t().ownNoText;
-      send.replaceChildren(text ? t().copyOpen : t().openGoogle, icon('out'));
+      send.replaceChildren(t().post, icon('out'));
     };
     // `from` = the button just tapped: it stays under the finger while the text above grows
     const draft = async (fresh, from) => {
@@ -247,29 +247,22 @@ const views = {
     if (S.typed) { ta.value = S.text; show(); } else { show(); draft(false).catch(() => {}); }
   },
 
-  /** Waits behind the Google tab: what to do there, and a second chance to copy or open. */
-  google() {
-    const text = S.text.trim();
-    const copyBtn = text ? btn(label('copy', t().copy), async () => {
-      if (await copyText(text)) { S.copied = true; once('copied'); copyBtn.replaceChildren(...label('check', t().copied)); }
-    }) : null;
-    shell([el('h2', {}, text && S.copied ? t().googleTitleCopied : t().googleTitle),
-      el('ol', { class: 'steps' }, (text ? t().steps : t().stepsNoText).map(s => el('li', {}, el('span', {}, s)))),
-      text ? slip(el('div', { class: 'body', lang: htmlLang(S.out) }, text)) : null,
-      el('p', { class: 'note' }, t().googleNote)].filter(Boolean),
-    [copyBtn, el('a', { class: 'btn', href: S.biz.googleReviewUrl, target: '_blank', rel: 'noopener noreferrer' }, t().openAgain, icon('out')),
-      btn(t().done, () => { once('done'); go('thanks'); }, 'primary')].filter(Boolean));
-  },
-
+  /** The end. It waits behind the Google tab, with the last steps for whoever comes back. */
   thanks() {
+    const text = S.text.trim();
     const date = new Date().toLocaleDateString('en-IN', { day: '2-digit', month: '2-digit', year: 'numeric' });
     const seal = el('div', { class: 'seal' }); seal.innerHTML = sealSvg();
     seal.append(el('b', {}, t().stamp), el('span', {}, date));
-    board(band(), el('section', { class: 'sign' }, seal,
-      el('h1', {}, shopName()),
-      rule(),
-      el('p', {}, (S.biz.thanks && S.biz.thanks[S.lang]) || t().thanksDefault)),
-    el('p', { class: 'foot' }, CONFIG.BRAND), band());
+    const copyBtn = text ? btn(label('copy', t().copy), async () => {
+      if (await copyText(text)) { once('copied'); copyBtn.replaceChildren(...label('check', t().copied)); }
+    }) : null;
+    board(band(),
+      el('section', { class: 'sign done' }, seal, el('h1', {}, shopName()),
+        el('p', {}, (S.biz.thanks && S.biz.thanks[S.lang]) || t().thanksDefault)),
+      el('section', { class: 'last' }, el('h2', {}, t().googleTitle),
+        el('ol', { class: 'steps' }, (text ? t().steps : t().stepsNoText).map(s => el('li', {}, el('span', {}, s)))),
+        el('div', { class: 'two' }, copyBtn, el('a', { class: 'btn', href: S.biz.googleReviewUrl, target: '_blank', rel: 'noopener noreferrer' }, t().openAgain))),
+      band());
   },
 };
 
@@ -289,8 +282,8 @@ async function start() {
     if (!r.ok) throw new Error('not found');
     S.biz = await r.json();
   } catch { return message(UI.en.notFound, UI.gu.notFound); }
-  applyTheme(S.biz.color);
-  document.querySelector('meta[name=theme-color]').setAttribute('content', ground(S.biz.color));
+  applyTheme(S.biz);
+  document.querySelector('meta[name=theme-color]').setAttribute('content', ground(S.biz.color, foil(S.biz.accent)));
   document.title = S.biz.name;
   if (S.biz.active === false) return message(UI.en.paused, UI.gu.paused);
   // Paid businesses need a valid SN ReviewFlow key (S N Enterprise's own firms are marked ownFirm).

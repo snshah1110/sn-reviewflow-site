@@ -7,7 +7,8 @@
 :root {
   --sign: #0c3d26; --sign-ink: #ebcf95; --sign-text: #fbf4e4; --brand: #0c3d26; --brand-ink: #f8ebcc;
   --bg: #f2f5f3; --card: #fff; --ink: #10211a; --muted: #4f5c56; --line: #d0d6d3; --edge: #818b86; --chip: #ebf0ed; --gold: #80591a; --star: #a9771f; --bad: #a3231a;
-  --foil: linear-gradient(100deg, #b98d42, #f5e3b5 26%, #cda256 50%, #f7e9c6 74%, #b98d42);
+  --foil-1: #b98d42; --foil-2: #f5e3b5; --foil-3: #cda256; --foil-4: #f7e9c6;
+  --foil: linear-gradient(100deg, var(--foil-1), var(--foil-2) 26%, var(--foil-3) 50%, var(--foil-4) 74%, var(--foil-1));
   --radius: 3px;
   --text: "Anek", system-ui, "Noto Sans", "Noto Sans Gujarati", "Noto Sans Devanagari", "Nirmala UI", sans-serif;
   --head: "Rasa", "Rasa Guj", Georgia, "Noto Serif Gujarati", "Nirmala UI", serif;
@@ -66,6 +67,18 @@ body.flood main { padding: 14px 0; }
 .rule::before, .rule::after { content: ""; height: 1px; background: var(--foil); }
 .rule i { width: 9px; height: 9px; background: var(--foil); transform: rotate(45deg); }
 body.flood :focus-visible { outline-color: var(--sign-text); }
+/* last step, on the thank-you card */
+.last { display: flex; flex-direction: column; gap: 12px; padding: 0 22px 20px; }
+.last h2 { font-size: 1.5rem; text-align: center; color: var(--sign-ink); }
+.last ol.steps li { padding: 7px 0; border-color: color-mix(in srgb, var(--sign-ink) 30%, transparent); }
+.last ol.steps li::before { color: var(--sign-ink); }
+.last .two { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; margin-top: 4px; }
+.last .btn { min-height: 52px; padding: 6px 10px; background: none; border-color: var(--sign-ink); color: var(--sign-ink); font-size: 1rem; }
+.sign.done { padding-block: 18px; }
+.sign.done .seal { width: min(48vw, 184px); margin-bottom: 4px; }
+.sign.done .seal b { font-size: 1.6rem; }
+.sign.done h1 { font-size: clamp(1.9rem, 9vw, 2.6rem); }
+
 /* the stars on the cover: the first and only question */
 .ask { display: flex; flex-direction: column; align-items: center; padding: 0 22px 14px; text-align: center; }
 .ask h2 { font-size: 1.75rem; line-height: 1.15; }

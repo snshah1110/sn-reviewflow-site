@@ -1,7 +1,7 @@
-import { CONFIG } from './config.js?v=0452a7be28';
-import { licenseState } from './license.js?v=0452a7be28';
-import { applyTheme } from './theme.js?v=0452a7be28';
-import { icon } from './icons.js?v=0452a7be28';
+import { CONFIG } from './config.js?v=901c221937';
+import { licenseState } from './license.js?v=901c221937';
+import { applyTheme } from './theme.js?v=901c221937';
+import { icon } from './icons.js?v=901c221937';
 
 const TEXT = {
   en: {
@@ -47,7 +47,7 @@ document.body.classList.add('stats');
 async function loadShop() {
   try {
     shop = await (await fetch(new URL(`./b/${code}.json`, import.meta.url), { cache: 'no-cache' })).json();
-    applyTheme(shop.color);
+    applyTheme(shop);
     if (shop.ownFirm) return;
     const st = await licenseState(code, shop.license);
     const txt = st.state === 'active' ? (st.daysLeft <= 7 ? `Your SN ReviewFlow plan ends on ${st.expiry} (${st.daysLeft} day(s) left). Please renew to keep your review page running.` : null)

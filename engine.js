@@ -159,5 +159,5 @@ export function isGoogleReviewUrl(url) {
  * Screen order. Deliberately has NO rating input: every customer – 1 star, 5 stars or no rating –
  * gets the same screens and the same Google button (no review gating).
  */
-export const SCREENS = ['welcome', 'review', 'google', 'thanks'];
+export const SCREENS = ['welcome', 'review', 'thanks'];
 export function nextScreen(screen) { return SCREENS[SCREENS.indexOf(screen) + 1] || 'welcome'; }
