@@ -1,8 +1,8 @@
-import { CONFIG } from './config.js?v=d5fdd42ea7';
-import { shopState } from './license.js?v=d5fdd42ea7';
-import { applyTheme } from './theme.js?v=d5fdd42ea7';
-import { icon } from './icons.js?v=d5fdd42ea7';
-import { saveAs, saveCard as saveCardAs, printCard } from './cards.js?v=d5fdd42ea7';
+import { CONFIG } from './config.js?v=645b943c7e';
+import { shopState } from './license.js?v=645b943c7e';
+import { applyTheme } from './theme.js?v=645b943c7e';
+import { icon } from './icons.js?v=645b943c7e';
+import { saveAs, saveCard as saveCardAs, printCard } from './cards.js?v=645b943c7e';
 
 const TEXT = {
   en: {

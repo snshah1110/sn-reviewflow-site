@@ -1,6 +1,6 @@
 // Form a new client fills in from the private link. The details go to the owner's private sheet; nothing is published from here.
-import { CONFIG } from './config.js?v=d5fdd42ea7';
-import { THEMES, applyTheme, foil, ground } from './theme.js?v=d5fdd42ea7';
+import { CONFIG } from './config.js?v=645b943c7e';
+import { THEMES, applyTheme, foil, ground } from './theme.js?v=645b943c7e';
 
 const T = {
   en: {
@@ -16,7 +16,7 @@ const T = {
     send: 'Send my details', sending: 'Sending…',
     eName: 'Please write the business name.', eGoogle: 'Please paste the Google link of your business.', eGoogleBad: 'This is not a Google link. Please copy it again from Google Maps.', ePerson: 'Please write your name.', eMobile: 'Please write your 10-digit mobile number.', eAgree: 'Please tick this box to send.',
     noLink: 'This link is not complete or is no longer valid. Please ask S N Enterprise for a new link.', full: 'We have many requests right now. Please try again tomorrow.', offline: 'Could not send. Please check your internet and press Send again. Nothing you wrote is lost.',
-    doneH: 'Thank you', done: n => `We have received the details of ${n}.`, next: 'We check them and send your review page and QR card on WhatsApp. Your 3 free days start when your page goes online.',
+    doneH: 'Thank you', done: n => `We have received the details of ${n}.`, next: 'Your review page is made now. We send it with your QR card on WhatsApp. Your 3 free days start when the page goes online.',
   },
   gu: {
     title: 'તમારા વ્યવસાયની વિગત', sub: 'S N Enterprise નું SN ReviewFlow',
@@ -31,7 +31,7 @@ const T = {
     send: 'મારી વિગત મોકલો', sending: 'મોકલાય છે…',
     eName: 'વ્યવસાયનું નામ લખો.', eGoogle: 'તમારા વ્યવસાયની Google લિંક પેસ્ટ કરો.', eGoogleBad: 'આ Google ની લિંક નથી. Google Maps માંથી ફરી કૉપિ કરો.', ePerson: 'તમારું નામ લખો.', eMobile: 'તમારો 10 આંકડાનો મોબાઇલ નંબર લખો.', eAgree: 'મોકલવા માટે આ બોક્સમાં ટિક કરો.',
     noLink: 'આ લિંક અધૂરી છે અથવા હવે ચાલુ નથી. S N Enterprise પાસેથી નવી લિંક માંગો.', full: 'હમણાં ઘણી વિનંતીઓ આવી છે. કાલે ફરી પ્રયત્ન કરો.', offline: 'મોકલી શકાયું નહીં. ઇન્ટરનેટ તપાસી ફરી મોકલો દબાવો. તમે લખેલું કંઈ ગયું નથી.',
-    doneH: 'આભાર', done: n => `${n} ની વિગત અમને મળી ગઈ છે.`, next: 'અમે તે તપાસીને તમારું રિવ્યૂ પેજ અને QR કાર્ડ WhatsApp પર મોકલીશું. તમારું પેજ ઓનલાઇન થાય ત્યારથી 3 ફ્રી દિવસ શરૂ થશે.',
+    doneH: 'આભાર', done: n => `${n} ની વિગત અમને મળી ગઈ છે.`, next: 'હવે તમારું રિવ્યૂ પેજ બને છે. અમે તે QR કાર્ડ સાથે WhatsApp પર મોકલીશું. પેજ ઓનલાઇન થાય ત્યારથી 3 ફ્રી દિવસ શરૂ થશે.',
   },
 };
 const TYPE_GU = { ca: 'CA / ટેક્સ કન્સલ્ટન્ટ', sweets: 'મીઠાઈ / બેકરી', restaurant: 'રેસ્ટોરન્ટ / કાફે', salon: 'સલૂન / બ્યુટી પાર્લર', clinic: 'ક્લિનિક / ડૉક્ટર', retail: 'દુકાન', repair: 'રિપેર / સર્વિસ સેન્ટર', coaching: 'કોચિંગ / ક્લાસીસ', bearings: 'બેરિંગ / ઔદ્યોગિક સપ્લાયર', other: 'અન્ય વ્યવસાય' };
