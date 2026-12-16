@@ -1,16 +1,25 @@
-import { CONFIG } from './config.js?v=901c221937';
-import { licenseState } from './license.js?v=901c221937';
-import { applyTheme } from './theme.js?v=901c221937';
-import { icon } from './icons.js?v=901c221937';
+import { CONFIG } from './config.js?v=d5fdd42ea7';
+import { shopState } from './license.js?v=d5fdd42ea7';
+import { applyTheme } from './theme.js?v=d5fdd42ea7';
+import { icon } from './icons.js?v=d5fdd42ea7';
+import { saveAs, saveCard as saveCardAs, printCard } from './cards.js?v=d5fdd42ea7';
 
 const TEXT = {
   en: {
     title: 'Review page stats', pin: 'Your stats PIN', show: 'Show my stats', opening: 'Opening…',
     badPin: 'That PIN is not right. Please check it and try again.', noLoad: 'Could not load your stats. Please try again.', offline: 'No connection. Please check your internet and try again.',
     lost: 'S N Enterprise gave you this PIN. Lost it? Ask them for it.', inactive: 'This account is not active. Please contact S N Enterprise.',
-    days: n => `${n} days`, period: 'Period', visits: n => (n === 1 ? 'visit' : 'visits'), toGoogle: n => `${n} opened your Google review page`,
+    days: n => `${n} days`, period: 'Period', visits: n => (n === 1 ? 'visit' : 'visits'),
     none: n => `No visits in the last ${n} days. Put your card on the counter to start.`,
     google: 'Google does not tell us who finally posted. See posted reviews in your Google Business Profile.',
+    result: 'Your results', gave: 'gave stars', avg: 'average stars', went: 'went to Google', ofVisitors: p => `${p}% of visits`, best: 'best day', fromN: n => `from ${n} ratings`,
+    more: (n, d) => `${n} more visits than the ${d} days before`, less: (n, d) => `${n} fewer visits than the ${d} days before`, same: d => `Same number of visits as the ${d} days before`,
+    total: (v, g, d) => `Since ${d}: page opened ${v} times, Google opened ${g} times.`,
+    story: (v, r, g, d) => `In the last ${d} days your page was opened ${v} times. Stars were given ${r} times, and ${g} times the customer went on to Google to post.`,
+    from: 'Where they came from', sources: ['Counter card', 'Table card', 'Packaging card', 'Website', 'WhatsApp'],
+    ending: (d, n) => `Your SN ReviewFlow plan ends on ${d} (${n === 1 ? 'last day' : n + ' days left'}). Please renew to keep your review page running.`,
+    ended: d => `Your SN ReviewFlow plan ended on ${d}. The review page will stop in a few days. Please renew now.`,
+    off: 'Your SN ReviewFlow plan is not active, so the review page is switched off. Please contact S N Enterprise to renew.',
     perDay: 'Visits each day', busiest: 'Busiest day', today: 'Today', far: 'How far people got',
     steps: ['Opened your page', 'Gave stars', 'Opened Google'],
     stars: 'Stars on your page', skipped: n => `${n} skipped the stars`, how: 'How they reviewed', ways: ['Took help writing', 'Wrote it themselves', 'Stars only', 'Approved their text'],
@@ -22,9 +31,17 @@ const TEXT = {
     title: 'રિવ્યૂ પેજના આંકડા', pin: 'તમારો PIN', show: 'આંકડા બતાવો', opening: 'ખૂલે છે…',
     badPin: 'PIN ખોટો છે. તપાસીને ફરી પ્રયત્ન કરો.', noLoad: 'આંકડા ખૂલ્યા નહીં. ફરી પ્રયત્ન કરો.', offline: 'ઇન્ટરનેટ કનેક્શન નથી. તપાસીને ફરી પ્રયત્ન કરો.',
     lost: 'આ PIN તમને S N Enterprise એ આપ્યો છે. ખોવાઈ ગયો હોય તો તેમની પાસેથી મેળવો.', inactive: 'આ એકાઉન્ટ ચાલુ નથી. S N Enterprise નો સંપર્ક કરો.',
-    days: n => `${n} દિવસ`, period: 'સમયગાળો', visits: () => 'મુલાકાત', toGoogle: n => `${n} વખત Google રિવ્યૂ પેજ ખૂલ્યું`,
+    days: n => `${n} દિવસ`, period: 'સમયગાળો', visits: () => 'મુલાકાત',
     none: n => `છેલ્લા ${n} દિવસમાં કોઈ મુલાકાત નથી. શરૂ કરવા કાર્ડ કાઉન્ટર પર મૂકો.`,
     google: 'છેલ્લે કોણે પોસ્ટ કર્યું તે Google જણાવતું નથી. પોસ્ટ થયેલા રિવ્યૂ તમારી Google Business Profile માં જુઓ.',
+    result: 'તમારું પરિણામ', gave: 'સ્ટાર આપ્યા', avg: 'સરેરાશ સ્ટાર', went: 'Google પર ગયા', ofVisitors: p => `મુલાકાતના ${p}%`, best: 'સૌથી સારો દિવસ', fromN: n => `${n} રેટિંગ પરથી`,
+    more: (n, d) => `અગાઉના ${d} દિવસ કરતાં ${n} મુલાકાત વધુ`, less: (n, d) => `અગાઉના ${d} દિવસ કરતાં ${n} મુલાકાત ઓછી`, same: d => `અગાઉના ${d} દિવસ જેટલી જ મુલાકાત`,
+    total: (v, g, d) => `${d} થી અત્યાર સુધી: પેજ ${v} વખત ખૂલ્યું, Google ${g} વખત ખૂલ્યું.`,
+    story: (v, r, g, d) => `છેલ્લા ${d} દિવસમાં તમારું પેજ ${v} વખત ખૂલ્યું. ${r} વખત સ્ટાર મળ્યા અને ${g} વખત ગ્રાહક પોસ્ટ કરવા Google પર ગયા.`,
+    from: 'ક્યાંથી આવ્યા', sources: ['કાઉન્ટર કાર્ડ', 'ટેબલ કાર્ડ', 'પેકિંગ કાર્ડ', 'વેબસાઇટ', 'WhatsApp'],
+    ending: (d, n) => `તમારો SN ReviewFlow પ્લાન ${d} ના રોજ પૂરો થાય છે (${n === 1 ? 'છેલ્લો દિવસ' : n + ' દિવસ બાકી'}). રિવ્યૂ પેજ ચાલુ રાખવા રિન્યૂ કરાવો.`,
+    ended: d => `તમારો SN ReviewFlow પ્લાન ${d} ના રોજ પૂરો થયો. રિવ્યૂ પેજ થોડા દિવસમાં બંધ થશે. હમણાં જ રિન્યૂ કરાવો.`,
+    off: 'તમારો SN ReviewFlow પ્લાન ચાલુ નથી, એટલે રિવ્યૂ પેજ બંધ છે. રિન્યૂ કરાવવા S N Enterprise નો સંપર્ક કરો.',
     perDay: 'રોજની મુલાકાત', busiest: 'સૌથી વધુ', today: 'આજે', far: 'લોકો ક્યાં સુધી પહોંચ્યા',
     steps: ['પેજ ખોલ્યું', 'સ્ટાર આપ્યા', 'Google ખોલ્યું'],
     stars: 'તમારા પેજ પર મળેલા સ્ટાર', skipped: n => `${n} વખત સ્ટાર આપ્યા વગર આગળ વધ્યા`, how: 'રિવ્યૂ કેવી રીતે આપ્યો', ways: ['લખવામાં મદદ લીધી', 'જાતે લખ્યો', 'ફક્ત સ્ટાર', 'લખાણ મંજૂર કર્યું'],
@@ -49,11 +66,9 @@ async function loadShop() {
     shop = await (await fetch(new URL(`./b/${code}.json`, import.meta.url), { cache: 'no-cache' })).json();
     applyTheme(shop);
     if (shop.ownFirm) return;
-    const st = await licenseState(code, shop.license);
-    const txt = st.state === 'active' ? (st.daysLeft <= 7 ? `Your SN ReviewFlow plan ends on ${st.expiry} (${st.daysLeft} day(s) left). Please renew to keep your review page running.` : null)
-      : st.state === 'grace' ? `Your SN ReviewFlow plan ended on ${st.expiry}. The review page will stop in a few days – please renew now.`
-      : 'Your SN ReviewFlow plan is not active, so the review page is switched off. Please contact S N Enterprise to renew.';
-    if (txt) licNote = txt;
+    const st = await shopState(shop);
+    const end = (st.expiry || '').split('-').reverse().join('-');
+    licNote = st.state === 'active' ? (st.daysLeft <= 7 ? () => t().ending(end, st.daysLeft) : null) : st.state === 'grace' ? () => t().ended(end) : () => t().off;
   } catch { /* stats still work without this */ }
 }
 
@@ -116,16 +131,31 @@ function show(data, range = 30) {
   const ways = ['ai', 'own', 'rating_only', 'approved'].map(k => sum(days, k));
   const perDay = dates.map(d => sum(days.filter(x => x.date === d), 'visit'));
   const top = Math.max(1, ...perDay);
+  const given = rated.reduce((a, b) => a + b, 0), stars = rated.reduce((a, n, i) => a + n * (i + 1), 0);
+  const pct = n => Math.min(100, Math.round(n / Math.max(1, visits) * 100));
+  const before = sum(data.days.filter(d => d.date < dates[0] && d.date >= ist(now - (2 * range - 1) * 864e5)), 'visit');
+  const change = !before ? null : visits > before ? t().more(num(visits - before), range) : visits < before ? t().less(num(before - visits), range) : t().same(range);
+  const sources = ['counter', 'table', 'packaging', 'website', 'whatsapp'].map(k => sum(days, 'src_' + k));
+  const tile = (n, name, sub) => el('div', {}, el('b', {}, n), el('span', {}, name), el('small', {}, sub));
+  const longDay = d => new Date(d + 'T00:00:00').toLocaleDateString(lang === 'gu' ? 'gu-IN-u-nu-latn' : 'en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
   const alert = text => el('p', { class: 'err', role: 'alert', style: 'margin-top:20px' }, text);
 
   app.replaceChildren(...[
     cover(data.name, () => show(data, range)),
     data.active === false ? alert(t().inactive) : null,
-    licNote ? alert(licNote) : null,
+    licNote ? alert(licNote()) : null,
     el('div', { class: 'seg period', role: 'group', 'aria-label': t().period }, [7, 30, 90].map(n =>
       el('button', { type: 'button', 'aria-pressed': String(n === range), onclick: () => show(data, n) }, t().days(n)))),
-    visits ? el('div', { class: 'lead' }, el('p', { class: 'big' }, el('b', {}, num(visits)), ' ', t().visits(visits)), el('p', { class: 'next' }, t().toGoogle(num(opened))))
+    visits ? el('div', { class: 'lead' }, el('p', { class: 'big' }, el('b', {}, num(visits)), ' ', t().visits(visits)), change ? el('p', { class: 'next' }, change) : null)
       : el('div', { class: 'lead' }, el('p', { class: 'next' }, t().none(range))),
+    visits ? el('section', { class: 'result', 'aria-label': t().result },
+      el('div', { class: 'tiles' },
+        tile(num(given), t().gave, t().ofVisitors(pct(given))),
+        tile(given ? (stars / given).toFixed(1) : '–', t().avg, t().fromN(num(given))),
+        tile(num(opened), t().went, t().ofVisitors(pct(opened))),
+        tile(dayText(dates[perDay.indexOf(top)]), t().best, `${num(top)} ${t().visits(top)}`)),
+      el('p', { class: 'story' }, t().story(num(visits), num(given), num(opened), range))) : null,
+    data.total && data.total.visit ? el('p', { class: 'since' }, t().total(num(data.total.visit), num(data.total.google_click || 0), longDay(data.since))) : null,
     el('p', { class: 'note' }, t().google),
 
     visits ? el('section', { class: 'part' }, el('h2', {}, t().perDay),
@@ -142,23 +172,11 @@ function show(data, range = 30) {
           el('div', { class: 'track', 'aria-hidden': 'true' }, el('i', { style: `width:${Math.round(rated[r - 1] / Math.max(1, ...rated) * 100)}%` })),
           el('span', { class: 'n' }, num(rated[r - 1]))))),
         el('p', { class: 'note', style: 'margin-top:10px' }, t().skipped(num(sum(days, 'rating_skipped'))))),
-      el('section', { class: 'part' }, el('h2', {}, t().how), rows(t().ways, ways, Math.max(...ways)))) : null,
+      el('section', { class: 'part' }, el('h2', {}, t().how), rows(t().ways, ways, Math.max(...ways))),
+      sources.some(Boolean) ? el('section', { class: 'part' }, el('h2', {}, t().from), rows(t().sources, sources, Math.max(...sources))) : null) : null,
     qrSection(data.name || code),
   ].filter(Boolean));
 }
-
-/** A print card as a 300 dpi picture: opens on every phone, goes on WhatsApp, and any printer shop can use it. */
-async function cardPicture(src) {
-  const svg = await (await fetch(src)).text();
-  const img = new Image();
-  img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-  await img.decode();
-  const c = el('canvas', { width: 1240, height: 1748 });
-  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-  return new Promise((ok, no) => c.toBlob(b => (b ? ok(b) : no(new Error('picture'))), 'image/png'));
-}
-
-function saveAs(href, name) { const a = el('a', { href, download: name }); document.body.append(a); a.click(); a.remove(); }
 
 function qrSection(name) {
   const PLACES = ['counter', 'table', 'packaging'].map((id, i) => [id, t().places[i]]);
@@ -176,18 +194,8 @@ function qrSection(name) {
   }
   pick(place);
 
-  const saveCard = btn('save', t().saveCard, async () => {
-    try { const u = URL.createObjectURL(await cardPicture(file(`card-${place}-A6.svg`))); saveAs(u, `${code}-card-${place}.png`); setTimeout(() => URL.revokeObjectURL(u), 1e4); }
-    catch { saveAs(file(`card-${place}-A6.svg`), `${code}-card-${place}.svg`); }
-  }, 'primary');
-  const print = btn('print', t().print, () => {
-    const w = window.open('', '_blank');
-    if (!w) return saveCard.click();
-    w.document.title = `${name} – ${place} card`;
-    const s = w.document.createElement('style'); s.textContent = '@page{size:105mm 148mm;margin:0}body{margin:0}img{display:block;width:105mm;height:148mm}';
-    const i = w.document.createElement('img'); i.onload = () => { w.focus(); w.print(); }; i.src = new URL(file(`card-${place}-A6.svg`), document.baseURI).href;
-    w.document.head.append(s); w.document.body.append(i);
-  });
+  const saveCard = btn('save', t().saveCard, () => saveCardAs(file(`card-${place}-A6.svg`), `${code}-card-${place}`), 'primary');
+  const print = btn('print', t().print, () => { if (!printCard(file(`card-${place}-A6.svg`), `${name} – ${place} card`)) saveCard.click(); });
 
   return el('section', { class: 'part', id: 'qr' }, el('h2', {}, t().qr),
     el('p', { class: 'muted' }, t().qrHint),

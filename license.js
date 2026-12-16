@@ -82,3 +82,14 @@ export async function licenseState(bizCode, codeText, now = Date.now(), spki = P
   if (now <= end + GRACE_DAYS * 864e5) return { state: 'grace', expiry: p.exp, daysLeft, term: p.term };
   return { state: 'expired', expiry: p.exp, daysLeft, term: p.term };
 }
+
+/**
+ * State of a shop's page: its key, or the free trial of a client who signed up with the form.
+ * A trial ends at the end of its last day, without extra days. A valid key always comes first.
+ */
+export async function shopState(shop, now = Date.now(), spki = PUBLIC_KEY_SPKI) {
+  const key = await licenseState(shop.code, shop.license, now, spki);
+  if (['active', 'grace'].includes(key.state) || !/^\d{4}-\d\d-\d\d$/.test(shop.trial || '')) return key;
+  const end = endOfDayIst(shop.trial);
+  return { state: now <= end ? 'active' : 'expired', expiry: shop.trial, daysLeft: Math.ceil((end - now) / 864e5), term: '3D' };
+}

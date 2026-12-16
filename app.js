@@ -1,10 +1,10 @@
-import * as E from './engine.js?v=901c221937';
-import { FRONT, LANGS, DRAFT_FOR, UI } from './i18n.js?v=901c221937';
-import { CONFIG } from './config.js?v=901c221937';
-import { licenseState } from './license.js?v=901c221937';
-import { applyTheme, foil, ground } from './theme.js?v=901c221937';
-import { icon } from './icons.js?v=901c221937';
-import { sealSvg } from './pattern.js?v=901c221937';
+import * as E from './engine.js?v=d5fdd42ea7';
+import { FRONT, LANGS, DRAFT_FOR, UI } from './i18n.js?v=d5fdd42ea7';
+import { CONFIG } from './config.js?v=d5fdd42ea7';
+import { shopState } from './license.js?v=d5fdd42ea7';
+import { applyTheme, foil, ground } from './theme.js?v=d5fdd42ea7';
+import { icon } from './icons.js?v=d5fdd42ea7';
+import { sealSvg } from './pattern.js?v=d5fdd42ea7';
 
 const app = document.getElementById('app');
 const { SCREENS } = E;
@@ -288,7 +288,7 @@ async function start() {
   if (S.biz.active === false) return message(UI.en.paused, UI.gu.paused);
   // Paid businesses need a valid SN ReviewFlow key (S N Enterprise's own firms are marked ownFirm).
   if (!S.biz.ownFirm) {
-    const lic = await licenseState(S.biz.code, S.biz.license);
+    const lic = await shopState(S.biz);
     if (!['active', 'grace'].includes(lic.state)) return message(UI.en.paused, UI.gu.paused);
   }
   if (/^gu\b/i.test(navigator.language || '')) setLang('gu'); else setLang('en');

@@ -1,5 +1,5 @@
 // Builds the whole colour set from one shop colour, always readable (WCAG AA), in light and dark mode.
-import { bandImage, weaveImage } from './pattern.js?v=901c221937';
+import { bandImage, weaveImage } from './pattern.js?v=d5fdd42ea7';
 
 // Pure functions are also used by tools/qr-lib.mjs for the print cards.
 
@@ -70,24 +70,27 @@ export function palette(brand, dark = false, accent = '') {
     line: mix(ink, bg, 0.15),
     edge: mix(ink, bg, 0.5),
     chip: dark ? mix(f, card, 0.1) : mix(g, '#ffffff', 0.08),
+    bad: dark ? '#ffa79d' : '#a3231a',
     gold: dark ? f : own ? onPaper(accent, [bg, card], 4.8) : '#80591a',
     star: dark ? f : own ? onPaper(accent, [bg, card], 3.2) : '#a9771f',
   };
 }
 
-/** Applies a shop's look ({ color, accent, mode }). mode 'auto' follows the phone's light / dark setting. */
-let current = null;
-export function applyTheme({ color, accent, mode } = {}) {
+/** Applies a look ({ color, accent, mode }) to the page, or to one element (the small preview on the setup page). mode 'auto' follows the phone's light / dark setting. */
+const following = new Map();
+export function applyTheme({ color, accent, mode } = {}, target = document.documentElement) {
   const mq = matchMedia('(prefers-color-scheme: dark)');
-  if (current) mq.removeEventListener?.('change', current);
-  const root = document.documentElement.style;
+  if (following.has(target)) mq.removeEventListener?.('change', following.get(target));
+  const root = target.style;
   const set = () => {
     const dark = mode === 'dark' || (mode !== 'light' && mq.matches);
     for (const [k, v] of Object.entries(palette(color, dark, accent))) root.setProperty('--' + k, v);
     root.colorScheme = dark ? 'dark' : 'light';
   };
   set();
+  root.setProperty('--foil', 'linear-gradient(100deg, var(--foil-1), var(--foil-2) 26%, var(--foil-3) 50%, var(--foil-4) 74%, var(--foil-1))');
   root.setProperty('--patola', bandImage());
   root.setProperty('--weave', weaveImage(foil(accent)));
-  mq.addEventListener?.('change', current = set);
+  following.set(target, set);
+  mq.addEventListener?.('change', set);
 }
