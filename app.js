@@ -1,10 +1,10 @@
-import * as E from './engine.js?v=0a4bc90818';
-import { FRONT, LANGS, DRAFT_FOR, UI } from './i18n.js?v=0a4bc90818';
-import { CONFIG } from './config.js?v=0a4bc90818';
-import { licenseState } from './license.js?v=0a4bc90818';
-import { applyTheme, ground } from './theme.js?v=0a4bc90818';
-import { icon } from './icons.js?v=0a4bc90818';
-import { sealSvg } from './pattern.js?v=0a4bc90818';
+import * as E from './engine.js?v=f089aee224';
+import { FRONT, LANGS, DRAFT_FOR, UI } from './i18n.js?v=f089aee224';
+import { CONFIG } from './config.js?v=f089aee224';
+import { licenseState } from './license.js?v=f089aee224';
+import { applyTheme, ground } from './theme.js?v=f089aee224';
+import { icon } from './icons.js?v=f089aee224';
+import { sealSvg } from './pattern.js?v=f089aee224';
 
 const app = document.getElementById('app');
 const SCREENS = ['welcome', 'rating', 'topics', 'choose', 'write', 'confirm', 'google', 'thanks'];

@@ -1,5 +1,5 @@
 // Builds the whole colour set from one shop colour, always readable (WCAG AA), in light and dark mode.
-import { bandImage, weaveImage } from './pattern.js?v=0a4bc90818';
+import { bandImage, weaveImage } from './pattern.js?v=f089aee224';
 
 // Pure functions are also used by tools/qr-lib.mjs for the print cards.
 

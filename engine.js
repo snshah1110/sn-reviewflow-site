@@ -138,7 +138,7 @@ export function isGoogleReviewUrl(url) {
     const u = new URL(url);
     if (u.protocol !== 'https:') return false;
     const h = u.hostname.toLowerCase();
-    return ['search.google.com', 'www.google.com', 'google.com', 'maps.google.com', 'g.page', 'maps.app.goo.gl', 'goo.gl', 'www.google.co.in', 'google.co.in'].includes(h);
+    return ['search.google.com', 'www.google.com', 'google.com', 'maps.google.com', 'g.page', 'maps.google.co.in', 'maps.app.goo.gl', 'share.google', 'goo.gl', 'www.google.co.in', 'google.co.in'].includes(h);
   } catch { return false; }
 }
 

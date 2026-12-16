@@ -1,7 +1,7 @@
-import { CONFIG } from './config.js?v=0a4bc90818';
-import { licenseState } from './license.js?v=0a4bc90818';
-import { applyTheme } from './theme.js?v=0a4bc90818';
-import { icon } from './icons.js?v=0a4bc90818';
+import { CONFIG } from './config.js?v=f089aee224';
+import { licenseState } from './license.js?v=f089aee224';
+import { applyTheme } from './theme.js?v=f089aee224';
+import { icon } from './icons.js?v=f089aee224';
 
 const TEXT = {
   en: {
