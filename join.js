@@ -1,13 +1,14 @@
 // Form a new client fills in from the private link. The details go to the owner's private sheet; nothing is published from here.
-import { CONFIG } from './config.js?v=645b943c7e';
-import { THEMES, applyTheme, foil, ground } from './theme.js?v=645b943c7e';
+import { CONFIG } from './config.js?v=3c54dc32ea';
+import { mobileFrom, typeFromCategory } from './place.js?v=3c54dc32ea';
+import { THEMES, applyTheme, foil, ground } from './theme.js?v=3c54dc32ea';
 
 const T = {
   en: {
     title: 'Your business details', sub: 'SN ReviewFlow by S N Enterprise',
     intro: 'Fill this once. We make your own Google review page and QR card, free for 3 days.',
     biz: 'Your business', name: 'Business name in English', nameH: 'As written on your board', nameGu: 'Business name in Gujarati', nameGuH: 'Leave empty and we will write it', type: 'Type of business',
-    google: 'Google link of your business', googleH: 'The page where your Google reviews are',
+    google: 'Google link of your business', googleH: 'Paste it first. We fill in the rest from Google.', looking: 'Looking at Google…', found: 'Found on Google:', check: 'Is this your business? Please check the details below.',
     how: 'How do I find this link?', steps: ['Open Google Maps and search for your business name.', 'Tap your business, then tap Share.', 'Tap Copy link, come back here and paste it.'],
     items: s => (s ? 'What do you sell?' : 'What services do you give?'), itemsH: 'Customers tick what they took. Untick what you do not have.', more: 'Anything else', moreH: 'Separate with commas',
     look: 'Colour of your page', classic: 'Green and gold',
@@ -22,7 +23,7 @@ const T = {
     title: 'તમારા વ્યવસાયની વિગત', sub: 'S N Enterprise નું SN ReviewFlow',
     intro: 'એક જ વાર ભરો. અમે તમારું પોતાનું Google રિવ્યૂ પેજ અને QR કાર્ડ બનાવીશું, 3 દિવસ ફ્રી.',
     biz: 'તમારો વ્યવસાય', name: 'વ્યવસાયનું નામ (અંગ્રેજીમાં)', nameH: 'તમારા બોર્ડ પર લખેલું છે તેમ', nameGu: 'વ્યવસાયનું નામ (ગુજરાતીમાં)', nameGuH: 'ખાલી રાખશો તો અમે લખી દઈશું', type: 'વ્યવસાયનો પ્રકાર',
-    google: 'તમારા વ્યવસાયની Google લિંક', googleH: 'જ્યાં તમારા Google રિવ્યૂ દેખાય છે તે પેજ',
+    google: 'તમારા વ્યવસાયની Google લિંક', googleH: 'પહેલા આ પેસ્ટ કરો. બાકીની વિગત અમે Google પરથી ભરીશું.', looking: 'Google પર જોઈએ છીએ…', found: 'Google પર મળ્યું:', check: 'શું આ તમારો વ્યવસાય છે? નીચેની વિગત તપાસી લો.',
     how: 'આ લિંક કેવી રીતે મળશે?', steps: ['Google Maps ખોલો અને તમારા વ્યવસાયનું નામ શોધો.', 'તમારા વ્યવસાય પર ટેપ કરો, પછી Share દબાવો.', 'Copy link દબાવો, અહીં પાછા આવો અને પેસ્ટ કરો.'],
     items: s => (s ? 'તમે શું વેચો છો?' : 'તમે કઈ સેવાઓ આપો છો?'), itemsH: 'ગ્રાહક પોતે લીધેલું પસંદ કરશે. જે નથી તેની ટિક કાઢી નાખો.', more: 'બીજું કંઈ', moreH: 'અલ્પવિરામથી અલગ કરો',
     look: 'તમારા પેજનો રંગ', classic: 'લીલો અને સોનેરી',
@@ -44,6 +45,30 @@ try { if (localStorage.getItem('rf-lang') === 'gu') lang = 'gu'; } catch { /* pr
 const t = () => T[lang];
 // everything typed, so the language can be changed at any time
 const v = { name: '', nameGu: '', type: 'other', google: '', off: {}, more: '', color: '#0F5A35', accent: '', person: '', mobile: '', agree: false, trap: '' };
+
+// Google link: the form fills itself in; what someone typed is never replaced
+let looked = '', place = null, looking = false, typed = false;
+const auto = {};
+async function lookUp() {
+  const link = v.google.trim();
+  if (link === looked || !GOOGLE.test(link)) return;
+  looked = link; place = null; looking = true; showPlace();
+  let r = {};
+  try { r = await (await fetch(CONFIG.STATS_URL, { method: 'POST', body: JSON.stringify({ token: CONFIG.STATS_TOKEN, kind: 'place', b: 'join', key, link }), signal: AbortSignal.timeout(20000) })).json(); } catch { /* the form is filled in by hand */ }
+  if (v.google.trim() !== link) return;
+  looking = false; place = r.ok ? r.place : null;
+  if (!document.getElementById('google')) return;
+  if (!place) return showPlace();
+  const put = (id, x) => { if (x && (!v[id].trim() || v[id] === auto[id])) v[id] = auto[id] = x; };
+  put('name', place.name); put('nameGu', place.nameGu); put('mobile', mobileFrom(place.phone));
+  const type = typeFromCategory(place.category); if (type && !typed && types.some(x => x.id === type)) v.type = type;
+  const at = document.activeElement?.id, y = scrollY; form(); scrollTo(0, y); if (at) document.getElementById(at)?.focus({ preventScroll: true });
+}
+function showPlace() {
+  const box = document.getElementById('found'); if (!box) return;
+  box.hidden = !looking && !place;
+  box.replaceChildren(...(looking ? [el('span', {}, t().looking)] : place ? [el('small', {}, t().found), el('b', {}, place.name), el('span', {}, place.address), el('span', {}, t().check)] : []));
+}
 
 function el(tag, attrs = {}, ...kids) {
   const n = document.createElement(tag);
@@ -89,8 +114,8 @@ function form() {
     for (const x of f.querySelectorAll('[id$="-e"]')) x.textContent = '';
     msg.textContent = '';
     const bad = [];
-    if (v.name.trim().length < 2) bad.push(fail('name', t().eName));
     if (!v.google.trim()) bad.push(fail('google', t().eGoogle)); else if (!GOOGLE.test(v.google.trim())) bad.push(fail('google', t().eGoogleBad));
+    if (v.name.trim().length < 2) bad.push(fail('name', t().eName));
     if (v.person.trim().length < 2) bad.push(fail('person', t().ePerson));
     if (!/^[6-9]\d{9}$/.test(v.mobile.replace(/\D/g, '').slice(-10))) bad.push(fail('mobile', t().eMobile));
     if (!v.agree) bad.push(fail('agree', t().eAgree));
@@ -106,17 +131,18 @@ function form() {
     } catch { msg.textContent = t().offline; }
     go.disabled = false; go.textContent = t().send;
   } },
-  el('section', {}, el('h2', {}, t().biz), field('name', t().name, t().nameH, { autocomplete: 'organization' }), field('nameGu', t().nameGu, t().nameGuH, { lang: 'gu' }),
-    el('label', {}, el('span', {}, t().type), el('select', { id: 'type', onchange: e => { v.type = e.target.value; drawServices(); } }, types.map(x => el('option', { value: x.id, selected: x.id === type.id }, (lang === 'gu' && TYPE_GU[x.id]) || x.name)))),
-    field('google', t().google, t().googleH, { type: 'url', maxlength: 1500, autocomplete: 'off', placeholder: 'https://maps.app.goo.gl/…' }),
-    el('details', {}, el('summary', {}, t().how), el('ol', {}, t().steps.map(s => el('li', {}, s))))),
+  el('section', {}, el('h2', {}, t().biz),
+    field('google', t().google, t().googleH, { type: 'url', maxlength: 1500, autocomplete: 'off', placeholder: 'https://maps.app.goo.gl/…', onchange: lookUp, onpaste: () => setTimeout(lookUp) }),
+    el('details', {}, el('summary', {}, t().how), el('ol', {}, t().steps.map(s => el('li', {}, s)))),
+    el('div', { class: 'found', id: 'found', role: 'status', hidden: true }), field('name', t().name, t().nameH, { autocomplete: 'organization' }), field('nameGu', t().nameGu, t().nameGuH, { lang: 'gu' }),
+    el('label', {}, el('span', {}, t().type), el('select', { id: 'type', onchange: e => { v.type = e.target.value; typed = true; drawServices(); } }, types.map(x => el('option', { value: x.id, selected: x.id === type.id }, (lang === 'gu' && TYPE_GU[x.id]) || x.name))))),
   services,
   el('section', {}, el('h2', {}, t().look), looks),
   el('section', {}, el('h2', {}, t().you), field('person', t().person, null, { autocomplete: 'name' }), field('mobile', t().mobile, t().mobileH, { type: 'tel', inputmode: 'tel', autocomplete: 'tel-national', maxlength: 16 }),
     el('div', {}, el('label', { class: 'tick agree' }, el('input', { type: 'checkbox', id: 'agree', checked: v.agree, 'aria-describedby': 'agree-e', onchange: e => { v.agree = e.target.checked; } }), el('span', {}, t().agree)), el('p', { id: 'agree-e', class: 'err' })),
     el('input', { class: 'trap', tabindex: '-1', autocomplete: 'off', 'aria-hidden': 'true', name: 'website', oninput: e => { v.trap = e.target.value; } })),
   el('div', { class: 'end' }, msg, go));
-  app.replaceChildren(cover(form), el('p', { class: 'intro' }, t().intro), f);
+  app.replaceChildren(cover(form), el('p', { class: 'intro' }, t().intro), f); showPlace();
 }
 
 function done() {
