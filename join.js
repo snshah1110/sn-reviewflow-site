@@ -1,7 +1,7 @@
 // Form a new client fills in from the private link. The details go to the owner's private sheet; nothing is published from here.
-import { CONFIG } from './config.js?v=3c54dc32ea';
-import { mobileFrom, typeFromCategory } from './place.js?v=3c54dc32ea';
-import { THEMES, applyTheme, foil, ground } from './theme.js?v=3c54dc32ea';
+import { CONFIG } from './config.js?v=62cf0d5473';
+import { mobileFrom, typeFromCategory } from './place.js?v=62cf0d5473';
+import { THEMES, applyTheme, foil, ground } from './theme.js?v=62cf0d5473';
 
 const T = {
   en: {

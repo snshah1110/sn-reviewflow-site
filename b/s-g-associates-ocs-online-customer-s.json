@@ -1,0 +1,128 @@
+{
+  "code": "s-g-associates-ocs-online-customer-s",
+  "active": true,
+  "ownFirm": false,
+  "license": "",
+  "name": "S.G. ASSOCIATES | OCS – ONLINE CUSTOMER SERVICES",
+  "nameGu": "એસ. જી. એસોસિએટ્સ | ઓક્સ – ઑન્લીને કસ્ટમર સર્વિસીસ",
+  "type": "other",
+  "kind": "service",
+  "logo": "",
+  "color": "#2F3B45",
+  "accent": "#2FA37C",
+  "mode": "auto",
+  "googleReviewUrl": "https://search.google.com/local/writereview?placeid=ChIJm7OK65SFXjkRwhUonOOpccI",
+  "languages": [
+    "en",
+    "hi",
+    "hinglish"
+  ],
+  "categories": [
+    "service",
+    "staff",
+    "value",
+    "speed",
+    "communication",
+    "cleanliness"
+  ],
+  "labels": {},
+  "services": [
+    {
+      "id": "pf-services",
+      "en": "PF Services",
+      "gu": "પીએફ સર્વિસીસ",
+      "hi": "PF Services",
+      "hinglish": "PF Services"
+    },
+    {
+      "id": "uan-services",
+      "en": "UAN Services",
+      "gu": "ગુણ સર્વિસીસ",
+      "hi": "UAN Services",
+      "hinglish": "UAN Services"
+    },
+    {
+      "id": "kyc",
+      "en": "KYC",
+      "gu": "કંઈક",
+      "hi": "KYC",
+      "hinglish": "KYC"
+    },
+    {
+      "id": "e-nomination",
+      "en": "e-Nomination",
+      "gu": "ઈ.-નોમિનેશન",
+      "hi": "e-Nomination",
+      "hinglish": "e-Nomination"
+    },
+    {
+      "id": "income-tax-return",
+      "en": "Income Tax Return",
+      "gu": "ઈંકોમે ટેક્સ રીટર્ન",
+      "hi": "Income Tax Return",
+      "hinglish": "Income Tax Return"
+    },
+    {
+      "id": "gst-services",
+      "en": "GST Services",
+      "gu": "જીએસટી સર્વિસીસ",
+      "hi": "GST Services",
+      "hinglish": "GST Services"
+    },
+    {
+      "id": "accounting",
+      "en": "Accounting",
+      "gu": "એકકોઉંટીંગ",
+      "hi": "Accounting",
+      "hinglish": "Accounting"
+    },
+    {
+      "id": "bookkeeping",
+      "en": "Bookkeeping",
+      "gu": "બુકકિપિંગ",
+      "hi": "Bookkeeping",
+      "hinglish": "Bookkeeping"
+    },
+    {
+      "id": "loan-assistance",
+      "en": "Loan Assistance",
+      "gu": "લોન એસસીસ્ટન્સ",
+      "hi": "Loan Assistance",
+      "hinglish": "Loan Assistance"
+    },
+    {
+      "id": "pan-card",
+      "en": "PAN Card",
+      "gu": "પણ કાર્ડ",
+      "hi": "PAN Card",
+      "hinglish": "PAN Card"
+    },
+    {
+      "id": "aadhaar-services",
+      "en": "Aadhaar Services",
+      "gu": "આધાર સર્વિસીસ",
+      "hi": "Aadhaar Services",
+      "hinglish": "Aadhaar Services"
+    },
+    {
+      "id": "government-subsidy-services",
+      "en": "Government Subsidy Services",
+      "gu": "ગોવેર્નમેન્ટ સબસિડી સર્વિસીસ",
+      "hi": "Government Subsidy Services",
+      "hinglish": "Government Subsidy Services"
+    }
+  ],
+  "welcome": {
+    "en": "",
+    "gu": "",
+    "hi": "",
+    "hinglish": ""
+  },
+  "thanks": {
+    "en": "",
+    "gu": "",
+    "hi": "",
+    "hinglish": ""
+  },
+  "trial": "2026-12-20"
+}

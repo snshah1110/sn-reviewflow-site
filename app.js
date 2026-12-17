@@ -1,10 +1,10 @@
-import * as E from './engine.js?v=3c54dc32ea';
-import { FRONT, LANGS, DRAFT_FOR, UI } from './i18n.js?v=3c54dc32ea';
-import { CONFIG } from './config.js?v=3c54dc32ea';
-import { shopState } from './license.js?v=3c54dc32ea';
-import { applyTheme, foil, ground } from './theme.js?v=3c54dc32ea';
-import { icon } from './icons.js?v=3c54dc32ea';
-import { sealSvg } from './pattern.js?v=3c54dc32ea';
+import * as E from './engine.js?v=62cf0d5473';
+import { FRONT, LANGS, DRAFT_FOR, UI } from './i18n.js?v=62cf0d5473';
+import { CONFIG } from './config.js?v=62cf0d5473';
+import { shopState } from './license.js?v=62cf0d5473';
+import { applyTheme, foil, ground } from './theme.js?v=62cf0d5473';
+import { icon } from './icons.js?v=62cf0d5473';
+import { sealSvg } from './pattern.js?v=62cf0d5473';
 
 const app = document.getElementById('app');
 const { SCREENS } = E;
